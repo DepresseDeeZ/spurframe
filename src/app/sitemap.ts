@@ -1,0 +1,29 @@
+import type { MetadataRoute } from "next";
+import { CATEGORIES, TOOLS } from "@/lib/tools/registry";
+
+export const dynamic = "force-static";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const base = "https://spurframe.local";
+  const staticRoutes = [
+    "",
+    "/tools",
+    "/recent",
+    "/favorites",
+    "/settings",
+    "/video-studio",
+    "/privacy",
+    "/terms",
+    "/contact",
+  ].map((path) => ({ url: `${base}${path}` }));
+
+  const categoryRoutes = CATEGORIES.map((cat) => ({
+    url: `${base}/category/${cat.id}`,
+  }));
+
+  const toolRoutes = TOOLS.map((tool) => ({
+    url: `${base}/tools/${tool.slug}`,
+  }));
+
+  return [...staticRoutes, ...categoryRoutes, ...toolRoutes];
+}

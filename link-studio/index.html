@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SPURFRAME Link Studio | 4K Local Downloader</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #fcfcfa;
+        --bg-surface: #ffffff;
+        --bg-soft: #f2f4f0;
+        --bg-forest: #0a291c;
+        --bg-forest-deep: #061b12;
+        --fg-primary: #0d2419;
+        --fg-muted: #42574c;
+        --fg-on-forest: #faf9f6;
+        --accent-lime: #c8fa46;
+        --accent-lime-ink: #0a291c;
+        --accent-coral: #ff7864;
+        --accent-coral-ink: #181513;
+        --accent-crimson: #c83e36;
+        --accent-crimson-ink: #fcfaf6;
+        --shadow-float: 0 22px 48px -18px rgba(10, 41, 28, 0.16);
+      }
+
+      [data-theme="dark"] {
+        --bg-canvas: #071810;
+        --bg-surface: #0f261c;
+        --bg-soft: #153124;
+        --bg-forest: #0a291c;
+        --bg-forest-deep: #04110b;
+        --fg-primary: #f4f6f3;
+        --fg-muted: #b6c9be;
+        --fg-on-forest: #f4f6f3;
+        --accent-lime: #d2f763;
+        --accent-lime-ink: #071810;
+        --shadow-float: 0 24px 56px -18px rgba(2, 9, 6, 0.72);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg-canvas);
+        color: var(--fg-primary);
+        font-family: "Manrope", system-ui, sans-serif;
+        line-height: 1.55;
+        transition: background-color 200ms ease, color 200ms ease;
+      }
+
+      .font-display {
+        font-family: "Bricolage Grotesque", system-ui, sans-serif;
+        letter-spacing: -0.025em;
+      }
+
+      .font-mono {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+      }
+
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 28px 20px 64px;
+      }
+
+      .pill-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        border-radius: 9999px;
+        background: var(--bg-surface);
+        box-shadow: var(--shadow-float);
+        padding: 10px 18px;
+        margin-bottom: 32px;
+      }
+
+      .brand-title {
+        font-size: 19px;
+        font-weight: 800;
+        color: var(--fg-primary);
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 9999px;
+        border: 0;
+        background: var(--bg-soft);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--fg-primary);
+        cursor: pointer;
+      }
+
+      .stage {
+        border-radius: 2.5rem;
+        background: var(--bg-forest);
+        color: var(--fg-on-forest);
+        padding: 34px 28px;
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+        line-height: 1.02;
+        color: var(--accent-lime);
+      }
+
+      .hero p {
+        margin: 12px 0 0;
+        max-width: 60ch;
+        color: #c2d4c8;
+      }
+
+      .input-row {
+        margin-top: 24px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+      }
+
+      @media (max-width: 640px) {
+        .input-row {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .url-input {
+        width: 100%;
+        min-height: 52px;
+        padding: 0 20px;
+        border-radius: 9999px;
+        border: 0;
+        background: var(--bg-forest-deep);
+        color: var(--fg-on-forest);
+        font-size: 15px;
+      }
+
+      .url-input::placeholder {
+        color: #8fa698;
+      }
+
+      .btn-lime {
+        min-height: 52px;
+        padding: 0 26px;
+        border: 0;
+        border-radius: 9999px;
+        background: var(--accent-lime);
+        color: var(--accent-lime-ink);
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 150ms ease;
+      }
+
+      .btn-lime:hover:not(:disabled) {
+        transform: scale(1.03);
+      }
+
+      .btn-lime:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+
+      .meta-strip {
+        margin-top: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        color: #c2d4c8;
+      }
+
+      .platform-pill {
+        padding: 4px 12px;
+        border-radius: 9999px;
+        background: var(--accent-coral);
+        color: var(--accent-coral-ink);
+        font-weight: 700;
+      }
+
+      .card {
+        margin-top: 24px;
+        background: var(--bg-surface);
+        border-radius: 2.2rem;
+        box-shadow: var(--shadow-float);
+        padding: 28px;
+      }
+
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding-bottom: 16px;
+        margin-bottom: 18px;
+      }
+
+      .tier-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 12px;
+      }
+
+      .tier-btn {
+        text-align: left;
+        padding: 16px;
+        border-radius: 1.7rem;
+        border: 0;
+        background: var(--bg-soft);
+        color: var(--fg-primary);
+        cursor: pointer;
+        transition: transform 150ms ease, background-color 150ms ease, color 150ms ease;
+      }
+
+      .tier-btn:hover:not(:disabled) {
+        transform: translateY(-2px);
+        background: var(--bg-forest);
+        color: var(--fg-on-forest);
+      }
+
+      .tier-btn:disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+      }
+
+      .tier-res {
+        display: block;
+        font-family: "Bricolage Grotesque", system-ui, sans-serif;
+        font-size: 22px;
+        font-weight: 800;
+      }
+
+      .tier-sub {
+        display: block;
+        margin-top: 4px;
+        font-size: 12px;
+        opacity: 0.78;
+      }
+
+      .progress-wrap {
+        margin-top: 20px;
+        padding: 18px;
+        border-radius: 1.7rem;
+        background: var(--bg-soft);
+      }
+
+      .bar-track {
+        height: 10px;
+        background: rgba(13, 36, 25, 0.14);
+        border-radius: 9999px;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+
+      .bar-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--bg-forest);
+        transition: width 200ms ease;
+      }
+
+      .error-box {
+        margin-top: 18px;
+        padding: 14px 18px;
+        border-radius: 9999px;
+        background: var(--accent-crimson);
+        color: var(--accent-crimson-ink);
+        font-size: 14px;
+      }
+
+      .save-link {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 10px 18px;
+        border-radius: 9999px;
+        background: var(--bg-forest);
+        color: var(--accent-lime);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="pill-nav">
+        <span class="brand-title font-display">SPURFRAME LINK STUDIO</span>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <span id="health-pill" class="chip font-mono">Checking engine...</span>
+          <button id="theme-btn" type="button" class="chip">Dark mode</button>
+        </div>
+      </header>
+
+      <section class="stage hero">
+        <h1 class="font-display">Paste any link. Download up to 4K locally.</h1>
+        <p>
+          Runs on your own <span class="font-mono">yt-dlp</span> and <span class="font-mono">ffmpeg</span>
+          runtime across Facebook, Reddit, TikTok, YouTube, Instagram, X, Vimeo, and any supported video link.
+        </p>
+
+        <form id="inspect-form" class="input-row">
+          <input
+            id="url-input"
+            type="url"
+            required
+            class="url-input"
+            placeholder="https://www.reddit.com/... or Facebook, TikTok, YouTube, X, Vimeo link"
+            aria-label="Media source URL"
+          />
+          <button id="inspect-btn" type="submit" class="btn-lime">Detect link</button>
+        </form>
+
+        <div class="meta-strip">
+          <span>Detected source: <span id="detected-source" class="platform-pill">Waiting for URL</span></span>
+          <span class="font-mono">480p • 720p • 1080p • 1440p • 4K • MP3</span>
+        </div>
+      </section>
+
+      <div id="error-box" class="error-box" hidden></div>
+
+      <section id="result-card" class="card" hidden>
+        <div class="card-head">
+          <div>
+            <h2 id="media-title" class="font-display" style="margin: 0; font-size: 28px;">Untitled</h2>
+            <div id="media-meta" style="font-size: 13px; color: var(--fg-muted); margin-top: 4px;"></div>
+          </div>
+          <span id="media-platform" class="chip font-mono">Web</span>
+        </div>
+
+        <div id="tier-grid" class="tier-grid"></div>
+
+        <div id="progress-wrap" class="progress-wrap" hidden>
+          <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <strong id="job-status-text">Preparing...</strong>
+            <span id="job-stats" class="font-mono">0%</span>
+          </div>
+          <div class="bar-track">
+            <div id="bar-fill" class="bar-fill"></div>
+          </div>
+          <div id="job-done-actions"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const urlInput = document.getElementById("url-input");
+      const inspectForm = document.getElementById("inspect-form");
+      const inspectBtn = document.getElementById("inspect-btn");
+      const detectedSourceEl = document.getElementById("detected-source");
+      const healthPill = document.getElementById("health-pill");
+      const themeBtn = document.getElementById("theme-btn");
+      const errorBox = document.getElementById("error-box");
+      const resultCard = document.getElementById("result-card");
+      const mediaTitle = document.getElementById("media-title");
+      const mediaMeta = document.getElementById("media-meta");
+      const mediaPlatform = document.getElementById("media-platform");
+      const tierGrid = document.getElementById("tier-grid");
+      const progressWrap = document.getElementById("progress-wrap");
+      const jobStatusText = document.getElementById("job-status-text");
+      const jobStats = document.getElementById("job-stats");
+      const barFill = document.getElementById("bar-fill");
+      const jobDoneActions = document.getElementById("job-done-actions");
+
+      let activePoll = null;
+      let inspectedUrl = "";
+
+      function guessPlatform(raw) {
+        const s = (raw || "").toLowerCase();
+        if (!s) return "Waiting for URL";
+        if (s.includes("facebook.com") || s.includes("fb.watch") || s.includes("fb.com")) return "Facebook";
+        if (s.includes("reddit.com") || s.includes("redd.it")) return "Reddit";
+        if (s.includes("tiktok.com")) return "TikTok";
+        if (s.includes("youtube.com") || s.includes("youtu.be")) return "YouTube";
+        if (s.includes("instagram.com")) return "Instagram";
+        if (s.includes("x.com") || s.includes("twitter.com")) return "X / Twitter";
+        if (s.includes("vimeo.com")) return "Vimeo";
+        try {
+          return new URL(raw).hostname.replace(/^www\./, "");
+        } catch {
+          return "Detecting URL";
+        }
+      }
+
+      urlInput.addEventListener("input", () => {
+        detectedSourceEl.textContent = guessPlatform(urlInput.value.trim());
+      });
+
+      themeBtn.addEventListener("click", () => {
+        const html = document.documentElement;
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "Light mode" : "Dark mode";
+      });
+
+      fetch("/api/health")
+        .then((r) => r.json())
+        .then((data) => {
+          healthPill.textContent = data.ffmpegAvailable ? "yt-dlp + ffmpeg ready" : "yt-dlp ready (no ffmpeg)";
+        })
+        .catch(() => {
+          healthPill.textContent = "Server offline";
+        });
+
+      function showError(msg) {
+        errorBox.hidden = !msg;
+        errorBox.textContent = msg || "";
+      }
+
+      inspectForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        showError("");
+        const url = urlInput.value.trim();
+        if (!url) return;
+
+        inspectBtn.disabled = true;
+        inspectBtn.textContent = "Detecting...";
+        progressWrap.hidden = true;
+
+        try {
+          const res = await fetch("/api/inspect", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to inspect URL.");
+
+          inspectedUrl = data.url;
+          detectedSourceEl.textContent = data.platform;
+          mediaTitle.textContent = data.title;
+          mediaMeta.textContent = `${data.uploader} • Duration: ${data.durationText} • Max detected: ${
+            data.maxHeight ? data.maxHeight + "p" : "Auto"
+          }`;
+          mediaPlatform.textContent = data.platform;
+
+          tierGrid.innerHTML = "";
+          for (const tier of data.tiers) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "tier-btn";
+            btn.disabled = !tier.available;
+            const sizeLabel = tier.approxSizeMb ? `~${tier.approxSizeMb} MB` : tier.available ? "Ready to fetch" : "Not in source";
+            btn.innerHTML = `<span class="tier-res">${tier.label}</span><span class="tier-sub">${sizeLabel}</span>`;
+            btn.addEventListener("click", () => startDownload(tier.id, tier.label));
+            tierGrid.appendChild(btn);
+          }
+
+          resultCard.hidden = false;
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Inspection failed.");
+        } finally {
+          inspectBtn.disabled = false;
+          inspectBtn.textContent = "Detect link";
+        }
+      });
+
+      async function startDownload(qualityId, label) {
+        showError("");
+        if (activePoll) clearInterval(activePoll);
+        progressWrap.hidden = false;
+        jobStatusText.textContent = `Starting ${label} download...`;
+        jobStats.textContent = "0%";
+        barFill.style.width = "0%";
+        jobDoneActions.innerHTML = "";
+
+        try {
+          const res = await fetch("/api/download", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: inspectedUrl, qualityId }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Could not start download.");
+
+          activePoll = setInterval(() => pollJob(data.jobId, label), 600);
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Download failed.");
+        }
+      }
+
+      async function pollJob(jobId, label) {
+        try {
+          const res = await fetch(`/api/status/${jobId}`);
+          const job = await res.json();
+          const pct = Math.max(0, Math.min(100, Number(job.percent || 0)));
+          barFill.style.width = `${pct}%`;
+          jobStats.textContent = `${pct.toFixed(1)}%${job.speed ? " • " + job.speed : ""}${
+            job.eta ? " • ETA " + job.eta : ""
+          }`;
+
+          if (job.status === "downloading") {
+            jobStatusText.textContent = `Downloading ${label}...`;
+          } else if (job.status === "muxing") {
+            jobStatusText.textContent = `Muxing MP4 with ffmpeg...`;
+          } else if (job.status === "done") {
+            clearInterval(activePoll);
+            activePoll = null;
+            jobStatusText.textContent = `Completed: ${job.filename}`;
+            jobDoneActions.innerHTML = `<a class="save-link" href="/api/file/${jobId}">Save ${label} file</a>`;
+          } else if (job.status === "error") {
+            clearInterval(activePoll);
+            activePoll = null;
+            showError(job.error || "Download error.");
+          }
+        } catch {
+          clearInterval(activePoll);
+          activePoll = null;
+        }
+      }
+    </script>
+  </body>
+</html>

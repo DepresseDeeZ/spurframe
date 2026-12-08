@@ -1,0 +1,222 @@
+"use client";
+
+import React, { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Clock,
+  Film,
+  Home,
+  Moon,
+  Search,
+  Settings,
+  Sparkles,
+  Star,
+  Sun,
+  Wrench,
+} from "lucide-react";
+import { SpurframeLogo } from "@/components/artwork/RoyalMotifs";
+import { CommandPalette } from "@/components/search/CommandPalette";
+import { SignalTrailCanvas } from "@/components/motion/SignalTrailCanvas";
+import {
+  getStoredTheme,
+  setStoredTheme,
+  subscribeStorageChange,
+  type ThemePreference,
+} from "@/lib/storage";
+
+const TOP_LINKS = [
+  { href: "/tools", label: "Tools" },
+  { href: "/link-studio", label: "Link Studio" },
+  { href: "/video-studio", label: "Video Studio" },
+  { href: "/recent", label: "Recent" },
+  { href: "/favorites", label: "Favorites" },
+  { href: "/settings", label: "Settings" },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || "/";
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [trailActive, setTrailActive] = useState(false);
+
+  const theme = useSyncExternalStore<ThemePreference>(
+    subscribeStorageChange,
+    getStoredTheme,
+    () => "light",
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  function toggleTheme() {
+    const next: ThemePreference = theme === "dark" ? "light" : "dark";
+    setStoredTheme(next);
+  }
+
+  const isHome = pathname === "/";
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--fg-ink)]">
+      <SignalTrailCanvas active={trailActive} />
+
+      {/* Floating Pill Header (Pepite-inspired centered navigation island) */}
+      <header className="pointer-events-none fixed inset-x-0 top-4 z-40 px-4">
+        <div className="studio-pill-nav pointer-events-auto mx-auto flex max-w-5xl items-center justify-between gap-3 px-3 py-2 sm:px-4">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 transition-colors hover:bg-[var(--bg-soft)]"
+          >
+            <SpurframeLogo size={30} />
+            <span className="font-display text-lg font-extrabold tracking-tight text-[var(--fg-primary)]">
+              SPURFRAME
+            </span>
+          </Link>
+
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+            {TOP_LINKS.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    active
+                      ? "tab-active-pill"
+                      : "text-[var(--fg-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--fg-primary)]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setTrailActive((prev) => !prev)}
+              aria-pressed={trailActive}
+              aria-label="Toggle cursor signal trail"
+              title="Toggle cursor signal trail"
+              className={`hidden h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors sm:inline-flex ${
+                trailActive
+                  ? "bg-[var(--accent-coral)] text-[var(--accent-coral-ink)]"
+                  : "bg-[var(--bg-soft)] text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+              }`}
+            >
+              <Sparkles size={14} aria-hidden="true" />
+              <span>Trail</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Search tools (Ctrl+K)"
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--bg-forest)] px-3.5 text-xs font-semibold text-[var(--fg-on-forest)] transition-transform hover:scale-[1.03]"
+            >
+              <Search size={14} aria-hidden="true" />
+              <span>Search</span>
+              <kbd className="font-mono-tech hidden rounded-full bg-white/15 px-2 py-0.5 text-[10px] tracking-tight sm:inline">
+                Ctrl K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-soft)] text-[var(--fg-primary)] transition-colors hover:bg-[var(--accent-lime)] hover:text-[var(--accent-lime-ink)]"
+            >
+              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main id="main-content" className="min-w-0">
+        {isHome ? (
+          children
+        ) : (
+          <div className="mx-auto max-w-5xl px-4 pb-24 pt-24 sm:px-8 sm:pb-16 sm:pt-28">
+            {children}
+          </div>
+        )}
+      </main>
+
+      {/* Mobile Floating Pill Bottom Dock */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="pointer-events-none fixed inset-x-0 bottom-3 z-30 px-4 md:hidden"
+      >
+        <div className="studio-pill-nav pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center px-2 py-1.5 text-[11px] font-semibold">
+          <Link
+            href="/"
+            className={`flex flex-col items-center gap-0.5 rounded-full py-1.5 ${
+              pathname === "/" ? "tab-active-pill" : "text-[var(--fg-muted)]"
+            }`}
+          >
+            <Home size={16} />
+            <span>Home</span>
+          </Link>
+          <Link
+            href="/tools"
+            className={`flex flex-col items-center gap-0.5 rounded-full py-1.5 ${
+              pathname.startsWith("/tools") || pathname.startsWith("/category")
+                ? "tab-active-pill"
+                : "text-[var(--fg-muted)]"
+            }`}
+          >
+            <Wrench size={16} />
+            <span>Tools</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="flex flex-col items-center gap-0.5 rounded-full py-1.5 text-[var(--fg-primary)]"
+          >
+            <Search size={16} />
+            <span>Search</span>
+          </button>
+          <Link
+            href="/recent"
+            className={`flex flex-col items-center gap-0.5 rounded-full py-1.5 ${
+              pathname === "/recent" ? "tab-active-pill" : "text-[var(--fg-muted)]"
+            }`}
+          >
+            <Clock size={16} />
+            <span>Recent</span>
+          </Link>
+          <Link
+            href="/favorites"
+            className={`flex flex-col items-center gap-0.5 rounded-full py-1.5 ${
+              pathname === "/favorites" ? "tab-active-pill" : "text-[var(--fg-muted)]"
+            }`}
+          >
+            <Star size={16} />
+            <span>Saved</span>
+          </Link>
+        </div>
+      </nav>
+
+      {/* Subtle shortcut indicator for Settings/Video on tiny viewports if needed */}
+      <span className="sr-only">
+        <Film size={12} /> <Settings size={12} />
+      </span>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+    </div>
+  );
+}

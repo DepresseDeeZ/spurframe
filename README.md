@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SPURFRAME
 
-## Getting Started
+**Tagline:** Tools with precision. Creativity without limits.
 
-First, run the development server:
+SPURFRAME is a privacy-first browser toolbox and creative workspace built with Next.js App Router (static export), TypeScript, Tailwind CSS, Motion, Fuse.js, and browser-local storage (IndexedDB via `idb` and `localStorage`).
+
+## Phase 1 Scope (Implemented)
+
+- **Design System (`DESIGN.md`, `src/app/globals.css`)**: Royal Cobalt (`#1749C9`), Electric Blue (`#367FEA`), Deep Navy (`#101B3A`), Warm Ivory (`#F7F1E5`), Crimson (`#C83E36`), Antique Gold (`#D5A94F`), and Ink Black (`#20232D`) tokens with light & dark mode, WCAG AA contrast verification, `Cormorant Garamond` + `Plus Jakarta Sans` + `JetBrains Mono` typography, and `1.618` golden-ratio proportions.
+- **Navigation & Responsive Shell**: Fixed desktop sidebar with 12 category counts derived from `src/lib/tools/registry.ts`, compact mobile top bar, and mobile bottom tab bar.
+- **Command Palette (`Ctrl/Cmd + K`)**: Fuzzy search powered by `fuse.js` with keyboard arrow/Enter/Escape navigation.
+- **Homepage**: Hero with original Royal Horizon & Golden Spiral SVG artwork, Drop Anything zone (drag/drop, file picker, `Ctrl+V` paste + IndexedDB staging), Quick Actions, Recent & Favorites, Categories, Active Browser Tools, Privacy ledger, FAQ, and Footer.
+- **Six Functional Local Tools**:
+  1. Image Compress (`/tools/compress-image`)
+  2. PDF Merge (`/tools/merge-pdf`)
+  3. JSON Formatter (`/tools/json-formatter`)
+  4. JWT Decoder (`/tools/jwt-decoder`)
+  5. Contrast Checker (`/tools/contrast-checker`)
+  6. QR Generator (`/tools/qr-generator`)
+
+## Setup & Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests & Verification
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test
+npm run lint
+npm run build
+```
 
-## Learn More
+`npm run build` outputs a static site to `out/` (`output: "export"` in `next.config.ts`).
 
-To learn more about Next.js, take a look at the following resources:
+## Static Deployment Notes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Host `out/` on any static host (Vercel, Cloudflare Pages, Netlify, GitHub Pages). For strict Content Security Policy headers, configure your host to send:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```text
+default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self';
+```
