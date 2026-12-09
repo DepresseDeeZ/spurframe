@@ -1,8 +1,14 @@
 import type { CategoryId, ToolCategory, ToolDefinition } from "./types";
 import { BUSINESS_TOOLS, BUSINESS_ALIAS_SLUGS } from "./business-registry";
 import { DATA_TOOL_DEFINITIONS } from "./data-registry";
+import { DESIGN_TOOL_DEFINITIONS, DESIGN_ALIAS_SLUGS } from "./design-registry";
+import { DEVELOPER_TOOL_DEFINITIONS, DEVELOPER_ALIAS_SLUGS } from "./developer-registry";
+import { FILES_SECURITY_TOOL_DEFINITIONS, FILES_ALIAS_SLUGS, SECURITY_ALIAS_SLUGS } from "./files-security-registry";
 import { IMAGE_TOOL_DEFINITIONS } from "./image-registry";
+import { MEDIA_TOOL_DEFINITIONS, MEDIA_ALIAS_SLUGS } from "./media-registry";
 import { PDF_TOOL_DEFINITIONS, PDF_ALIAS_SLUGS } from "./pdf-registry";
+import { TEXT_TOOL_DEFINITIONS, TEXT_ALIAS_SLUGS } from "./text-registry";
+import { UTILITIES_SOCIAL_TOOL_DEFINITIONS, UTILITIES_ALIAS_SLUGS, SOCIAL_ALIAS_SLUGS } from "./utilities-social-registry";
 
 export const CATEGORIES: ToolCategory[] = [
   {
@@ -29,30 +35,35 @@ export const CATEGORIES: ToolCategory[] = [
     name: "Developer",
     description: "Inspect tokens, test patterns, compare diffs, and encode payloads offline.",
     accent: "cobalt",
+    additionalToolSlugs: DEVELOPER_ALIAS_SLUGS,
   },
   {
     id: "text",
     name: "Text",
     description: "Count words, convert cases, clean whitespace, and preview Markdown.",
     accent: "sky",
+    additionalToolSlugs: TEXT_ALIAS_SLUGS,
   },
   {
     id: "design",
     name: "Design",
     description: "Check WCAG contrast, craft color systems, and compose gradients.",
     accent: "gold",
+    additionalToolSlugs: DESIGN_ALIAS_SLUGS,
   },
   {
     id: "files",
     name: "Files",
     description: "Package archives, extract bundles, and compute local cryptographic hashes.",
     accent: "cobalt",
+    additionalToolSlugs: FILES_ALIAS_SLUGS,
   },
   {
     id: "utilities",
     name: "Utilities",
     description: "Generate QR matrices, convert units, and run precision timers.",
     accent: "sky",
+    additionalToolSlugs: UTILITIES_ALIAS_SLUGS,
   },
   {
     id: "business",
@@ -66,18 +77,21 @@ export const CATEGORIES: ToolCategory[] = [
     name: "Social",
     description: "Compose thumbnails and split long-form threads with exact character limits.",
     accent: "crimson",
+    additionalToolSlugs: SOCIAL_ALIAS_SLUGS,
   },
   {
     id: "security",
     name: "Security",
     description: "Generate high-entropy passphrases and inspect credentials client-side.",
     accent: "crimson",
+    additionalToolSlugs: SECURITY_ALIAS_SLUGS,
   },
   {
     id: "media",
     name: "Media",
     description: "Capture screens, extract video frames, and prepare clips locally.",
     accent: "cobalt",
+    additionalToolSlugs: MEDIA_ALIAS_SLUGS,
   },
 ];
 
@@ -260,6 +274,12 @@ export const TOOLS: ToolDefinition[] = [
   },
   ...BUSINESS_TOOLS,
   ...DATA_TOOL_DEFINITIONS,
+  ...DEVELOPER_TOOL_DEFINITIONS,
+  ...TEXT_TOOL_DEFINITIONS,
+  ...DESIGN_TOOL_DEFINITIONS,
+  ...FILES_SECURITY_TOOL_DEFINITIONS,
+  ...UTILITIES_SOCIAL_TOOL_DEFINITIONS,
+  ...MEDIA_TOOL_DEFINITIONS,
 ];
 
 export function getToolBySlug(slug: string): ToolDefinition | undefined {

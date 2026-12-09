@@ -39,8 +39,8 @@ describe("SPURFRAME Phase 1 registry and search", () => {
       expect(counts[cat.id]).toBeGreaterThanOrEqual(1);
     }
     const totalCount = Object.values(counts).reduce((sum, n) => sum + n, 0);
-    // +2 because business category has additionalToolSlugs (vcard-qr, barcode-generator, signature-extractor)
-    expect(totalCount).toBe(TOOLS.length + 2);
+    const aliasCount = CATEGORIES.reduce((sum, cat) => sum + (cat.additionalToolSlugs?.length ?? 0), 0);
+    expect(totalCount).toBe(TOOLS.length + aliasCount);
   });
 
   it("matches dropped files to compatible tools", () => {

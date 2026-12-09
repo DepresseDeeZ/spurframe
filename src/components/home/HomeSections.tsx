@@ -108,20 +108,19 @@ export function HomeSections() {
           },
         });
 
-        // Kind-50 pill tags staggered entrance
+        // Kind-50 pill tags staggered lift (kept visible at rest so ScrollSmoother jumps never hide cards)
         const pills = gsap.utils.toArray<HTMLElement>(".category-pill-tag", rootRef.current);
-        gsap.set(pills, { y: 14, autoAlpha: 0 });
-        ScrollTrigger.batch(pills, {
-          start: "top 92%",
-          once: true,
-          onEnter: (batch) => {
-            gsap.to(batch, {
-              y: 0,
-              autoAlpha: 1,
-              duration: 0.42,
-              stagger: 0.03,
-              ease: "power2.out",
-            });
+        gsap.from(pills, {
+          y: 12,
+          duration: 0.4,
+          stagger: 0.025,
+          ease: "power2.out",
+          immediateRender: false,
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: "#categories-grid",
+            start: "top 95%",
+            once: true,
           },
         });
       });
@@ -166,7 +165,7 @@ export function HomeSections() {
           </RadialPill>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div id="categories-grid" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {CATEGORIES.map((category, idx) => {
             const count = categoryCounts[category.id] ?? 0;
             const num = String(idx + 1).padStart(2, "0");

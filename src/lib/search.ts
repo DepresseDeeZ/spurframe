@@ -11,6 +11,7 @@ const fuse = new Fuse(TOOLS, {
   ],
   threshold: 0.38,
   ignoreLocation: true,
+  includeScore: true,
 });
 
 export function searchTools(query: string): ToolDefinition[] {
@@ -18,5 +19,12 @@ export function searchTools(query: string): ToolDefinition[] {
   if (!trimmed) {
     return TOOLS;
   }
-  return fuse.search(trimmed).map((hit) => hit.item);
+  return fuse
+    .search(trimmed)
+    .sort((a, b) => {
+      const scoreA = (a.score ?? 1) - (a.item.popular ? 0.08 : 0);
+      const scoreB = (b.score ?? 1) - (b.item.popular ? 0.08 : 0);
+      return scoreA - scoreB;
+    })
+    .map((hit) => hit.item);
 }

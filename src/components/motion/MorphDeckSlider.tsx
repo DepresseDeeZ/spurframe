@@ -338,7 +338,7 @@ export function MorphDeckSlider() {
                 key={tool.slug}
                 onMouseEnter={() => selectStage(i)}
                 style={{ transform: `rotate(${isActive ? 0 : tilt}deg)` }}
-                className={`pepite-deck-card rounded-[2.2rem] p-6 transition-transform duration-300 hover:rotate-0 hover:scale-[1.015] sm:p-7 ${swatch} ${
+                className={`pepite-deck-card cursor-pointer rounded-[2.2rem] p-6 transition-transform duration-300 hover:rotate-0 hover:scale-[1.015] sm:p-7 ${swatch} ${
                   isActive ? "ring-4 ring-[var(--accent-lime)]" : ""
                 }`}
               >

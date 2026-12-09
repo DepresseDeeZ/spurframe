@@ -3,6 +3,12 @@
 import React, { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { DATA_TOOL_DEFINITIONS } from "@/lib/tools/data-registry";
+import { DESIGN_TOOL_DEFINITIONS } from "@/lib/tools/design-registry";
+import { DEVELOPER_TOOL_DEFINITIONS } from "@/lib/tools/developer-registry";
+import { FILES_SECURITY_TOOL_DEFINITIONS } from "@/lib/tools/files-security-registry";
+import { MEDIA_TOOL_DEFINITIONS } from "@/lib/tools/media-registry";
+import { TEXT_TOOL_DEFINITIONS } from "@/lib/tools/text-registry";
+import { UTILITIES_SOCIAL_TOOL_DEFINITIONS } from "@/lib/tools/utilities-social-registry";
 
 const loadCompressImageTool = () =>
   import("@/components/tools/impl/CompressImageTool").then((m) => m.CompressImageTool);
@@ -48,6 +54,18 @@ const loadSignatureExtractorTool = () =>
   import("@/components/tools/impl/BusinessSpecialTools").then((m) => m.SignatureExtractorTool);
 const loadDataWorkbenchTool = () =>
   import("@/components/tools/data/DataWorkbenchTool").then((m) => m.DataWorkbenchTool);
+const loadDeveloperWorkbenchTool = () =>
+  import("@/components/tools/developer/DeveloperWorkbenchTool").then((m) => m.DeveloperWorkbenchTool);
+const loadTextWorkbenchTool = () =>
+  import("@/components/tools/text/TextWorkbenchTool").then((m) => m.TextWorkbenchTool);
+const loadDesignWorkbenchTool = () =>
+  import("@/components/tools/design/DesignWorkbenchTool").then((m) => m.DesignWorkbenchTool);
+const loadFilesSecurityWorkbenchTool = () =>
+  import("@/components/tools/extra/FilesSecurityWorkbenchTool").then((m) => m.FilesSecurityWorkbenchTool);
+const loadUtilitiesSocialWorkbenchTool = () =>
+  import("@/components/tools/extra/UtilitiesSocialWorkbenchTool").then((m) => m.UtilitiesSocialWorkbenchTool);
+const loadMediaWorkbenchTool = () =>
+  import("@/components/tools/extra/MediaWorkbenchTool").then((m) => m.MediaWorkbenchTool);
 
 // Image tools (lazy-loaded)
 const loadCropImageTool = () =>
@@ -316,6 +334,12 @@ const PdfResizeTool = dynamic(loadPdfResizeTool, { ssr: false });
 const PdfMarginsTool = dynamic(loadPdfMarginsTool, { ssr: false });
 const PdfInterleaveTool = dynamic(loadPdfInterleaveTool, { ssr: false });
 const DataWorkbenchTool = dynamic(loadDataWorkbenchTool, { ssr: false });
+const DeveloperWorkbenchTool = dynamic(loadDeveloperWorkbenchTool, { ssr: false });
+const TextWorkbenchTool = dynamic(loadTextWorkbenchTool, { ssr: false });
+const DesignWorkbenchTool = dynamic(loadDesignWorkbenchTool, { ssr: false });
+const FilesSecurityWorkbenchTool = dynamic(loadFilesSecurityWorkbenchTool, { ssr: false });
+const UtilitiesSocialWorkbenchTool = dynamic(loadUtilitiesSocialWorkbenchTool, { ssr: false });
+const MediaWorkbenchTool = dynamic(loadMediaWorkbenchTool, { ssr: false });
 
 const BUSINESS_CALCULATOR_SLUGS = [
   "profit-margin",
@@ -363,6 +387,24 @@ for (const slug of BUSINESS_DOCUMENT_SLUGS) {
 for (const tool of DATA_TOOL_DEFINITIONS) {
   BUSINESS_COMPONENT_MAP[tool.slug] = DataWorkbenchTool;
 }
+for (const tool of DEVELOPER_TOOL_DEFINITIONS) {
+  BUSINESS_COMPONENT_MAP[tool.slug] = DeveloperWorkbenchTool;
+}
+for (const tool of TEXT_TOOL_DEFINITIONS) {
+  BUSINESS_COMPONENT_MAP[tool.slug] = TextWorkbenchTool;
+}
+for (const tool of DESIGN_TOOL_DEFINITIONS) {
+  BUSINESS_COMPONENT_MAP[tool.slug] = DesignWorkbenchTool;
+}
+for (const tool of FILES_SECURITY_TOOL_DEFINITIONS) {
+  BUSINESS_COMPONENT_MAP[tool.slug] = FilesSecurityWorkbenchTool;
+}
+for (const tool of UTILITIES_SOCIAL_TOOL_DEFINITIONS) {
+  BUSINESS_COMPONENT_MAP[tool.slug] = UtilitiesSocialWorkbenchTool;
+}
+for (const tool of MEDIA_TOOL_DEFINITIONS) {
+  BUSINESS_COMPONENT_MAP[tool.slug] = MediaWorkbenchTool;
+}
 BUSINESS_COMPONENT_MAP["vcard-qr"] = VCardQrBusinessTool;
 BUSINESS_COMPONENT_MAP["barcode-generator"] = BarcodeBusinessTool;
 BUSINESS_COMPONENT_MAP["signature-extractor"] = SignatureBusinessTool;
@@ -396,6 +438,24 @@ TOOL_PRELOADERS["barcode-generator"] = loadBarcodeGeneratorTool;
 TOOL_PRELOADERS["signature-extractor"] = loadSignatureExtractorTool;
 for (const tool of DATA_TOOL_DEFINITIONS) {
   TOOL_PRELOADERS[tool.slug] = loadDataWorkbenchTool;
+}
+for (const tool of DEVELOPER_TOOL_DEFINITIONS) {
+  TOOL_PRELOADERS[tool.slug] = loadDeveloperWorkbenchTool;
+}
+for (const tool of TEXT_TOOL_DEFINITIONS) {
+  TOOL_PRELOADERS[tool.slug] = loadTextWorkbenchTool;
+}
+for (const tool of DESIGN_TOOL_DEFINITIONS) {
+  TOOL_PRELOADERS[tool.slug] = loadDesignWorkbenchTool;
+}
+for (const tool of FILES_SECURITY_TOOL_DEFINITIONS) {
+  TOOL_PRELOADERS[tool.slug] = loadFilesSecurityWorkbenchTool;
+}
+for (const tool of UTILITIES_SOCIAL_TOOL_DEFINITIONS) {
+  TOOL_PRELOADERS[tool.slug] = loadUtilitiesSocialWorkbenchTool;
+}
+for (const tool of MEDIA_TOOL_DEFINITIONS) {
+  TOOL_PRELOADERS[tool.slug] = loadMediaWorkbenchTool;
 }
 
 // Image tool preloaders

@@ -22,6 +22,7 @@ import {
 import { SpurframeLogo } from "@/components/artwork/RoyalMotifs";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { SignalTrailCanvas } from "@/components/motion/SignalTrailCanvas";
+import { StudioPointerRing } from "@/components/motion/StudioPointerRing";
 import {
   getStoredTheme,
   setStoredTheme,
@@ -129,6 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--fg-ink)]">
+      <StudioPointerRing />
       <SignalTrailCanvas active={trailActive} />
 
       {/* Floating Pill Header (Pepite-inspired centered navigation island) */}
