@@ -55,7 +55,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "How does the 4K social video downloader (Link Studio) work?",
-    a: "Link Studio lives inside SPURFRAME at /link-studio and connects to the yt-dlp and ffmpeg helper on your PC at 127.0.0.1:4820. Browser security can block an HTTPS page from reaching localhost; if that happens, open http://127.0.0.1:4820 directly to use the local interface.",
+    a: "Link Studio lives inside SPURFRAME at /link-studio and uses a serverless API to detect supported social video links. The download API key stays in the hosting provider's server environment.",
   },
   {
     q: "Where are my recent and favorite tools saved?",

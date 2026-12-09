@@ -177,7 +177,6 @@ export const TOOLS: ToolDefinition[] = [
     acceptedFileTypes: [],
     popular: true,
     instructions: [
-      "Ensure local engine link-studio/start-link-studio.bat is running on port 4820.",
       "Paste any video URL and click Detect link.",
       "Pick 480p, 720p, 1080p, 1440p, 4K, or MP3 to download and save locally.",
     ],

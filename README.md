@@ -45,11 +45,6 @@ default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'
 
 ### GitHub Pages
 
-The `main` branch deploys through `.github/workflows/deploy-pages.yml` to
-`https://depressedeez.github.io/spurframe/`. Set the repository's Pages source to **GitHub Actions**
-under **Settings → Pages** before the first deployment.
-
-GitHub Pages serves only the static frontend. Video downloads still run on each user's computer:
-the Link Studio page provides a Windows engine ZIP. Users extract it, run `start-link-studio.bat`,
-and keep its terminal open. First launch requires Python 3 and internet access to install the local
-engine dependencies; downloads are not sent through GitHub Pages.
+Deploy the Next.js application through Netlify using `netlify.toml`. Configure `RAPIDAPI_KEY` and
+`RAPIDAPI_HOST` as Netlify environment variables. Link Studio submits URLs to
+`/api/link-studio`, keeping the RapidAPI key on the server.
