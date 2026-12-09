@@ -85,16 +85,26 @@ function fetchFailureHint(): string {
   const isHttps = window.location.protocol === "https:";
   const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
   if (isHttps && !isLocalHost) {
-    // Chrome allows http://127.0.0.1 from https pages; Safari/Firefox and some
-    // corporate browsers block the mixed-content request entirely.
     return (
-      "Local engine unreachable from this HTTPS site. Two common causes: (1) the desktop engine isn't " +
-      "running — launch link-studio/start-link-studio.bat on this computer; (2) your browser blocks " +
-      "HTTP loopback from HTTPS pages (Firefox and Safari do). If blocked, open this tool over " +
-      "http://localhost instead, or use the bundled desktop app."
+      "Could not reach the local engine from this HTTPS page. Make sure Link Studio is running on this " +
+      "computer and allow local-network access if your browser asks. If your browser blocks the " +
+      "connection, open the local Link Studio page below and download from there."
     );
   }
   return "Local engine offline. Launch link-studio/start-link-studio.bat, then click Recheck engine.";
+}
+
+function getLocalEnginePageUrl(engineBase: string): string | null {
+  try {
+    const url = new URL(engineBase);
+    if (!["localhost", "127.0.0.1"].includes(url.hostname)) return null;
+    url.pathname = "/";
+    url.search = "";
+    url.hash = "";
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 export function LinkStudioTool() {
@@ -264,6 +274,9 @@ export function LinkStudioTool() {
         } catch {
           if (pollRef.current) window.clearInterval(pollRef.current);
           pollRef.current = null;
+          setError(
+            "Lost connection while checking this download. It may still be running; reconnect to the engine and check its local page before retrying.",
+          );
         }
       }, 600);
     } catch (err) {
@@ -276,6 +289,7 @@ export function LinkStudioTool() {
   }
 
   const detectedSource = inspected?.platform ?? guessPlatform(urlInput);
+  const localEnginePageUrl = getLocalEnginePageUrl(engineUrl);
 
   return (
     <div className="space-y-6">
@@ -377,6 +391,20 @@ export function LinkStudioTool() {
             Visiting from a phone or another computer? Start the engine on that device, or run the site
             locally with <code className="font-mono-tech">npm run dev</code>.
           </p>
+          {localEnginePageUrl && (
+            <p className="mt-3 text-xs">
+              If this HTTPS page cannot connect to localhost,{" "}
+              <a
+                href={localEnginePageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[var(--accent-azure)] underline"
+              >
+                open local Link Studio directly
+              </a>{" "}
+              to use its same-origin connection.
+            </p>
+          )}
         </div>
       )}
 
@@ -525,9 +553,22 @@ export function LinkStudioTool() {
       </div>
 
       {error && (
-        <p className="rounded-2xl bg-[var(--accent-crimson-solid)] px-4 py-3 text-sm font-medium text-[var(--accent-crimson-ink)]">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="rounded-2xl bg-[var(--accent-crimson-solid)] px-4 py-3 text-sm font-medium text-[var(--accent-crimson-ink)]"
+        >
+          <p>{error}</p>
+          {localEnginePageUrl && (
+            <a
+              href={localEnginePageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block font-bold underline"
+            >
+              Open local Link Studio directly
+            </a>
+          )}
+        </div>
       )}
 
       {inspected && (
