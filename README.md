@@ -42,3 +42,14 @@ Host `out/` on any static host (Vercel, Cloudflare Pages, Netlify, GitHub Pages)
 ```text
 default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self';
 ```
+
+### GitHub Pages
+
+The `main` branch deploys through `.github/workflows/deploy-pages.yml` to
+`https://depressedeez.github.io/spurframe/`. On first setup, set the repository's Pages source to
+**GitHub Actions** under **Settings → Pages**.
+
+GitHub Pages serves only the static frontend. Video downloads still run on each user's computer:
+the Link Studio page provides a Windows engine ZIP. Users extract it, run `start-link-studio.bat`,
+and keep its terminal open. First launch requires Python 3 and internet access to install the local
+engine dependencies; downloads are not sent through GitHub Pages.

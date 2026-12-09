@@ -5,6 +5,9 @@ import { Download, FileText, Link2, RefreshCw, Sparkles, UserRound } from "lucid
 
 const DEFAULT_ENGINE_URL = process.env.NEXT_PUBLIC_LINK_STUDIO_URL || "http://127.0.0.1:4820";
 const ENGINE_STORAGE_KEY = "spurframe:link-studio:engine-url";
+const ENGINE_BUNDLE_URL =
+  process.env.NEXT_PUBLIC_LINK_STUDIO_BUNDLE_URL ||
+  "https://depressedeez.github.io/spurframe/downloads/link-studio-engine.zip";
 
 function getStoredEngineUrl(): string {
   if (typeof window === "undefined") return DEFAULT_ENGINE_URL;
@@ -378,15 +381,22 @@ export function LinkStudioTool() {
           </p>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
             <li>
-              From the SPURFRAME project folder, double-click{" "}
+              Download and extract the local engine package, then double-click{" "}
               <code className="font-mono-tech rounded bg-[var(--bg-surface)] px-1.5 py-0.5 text-[var(--fg-primary)]">
-                link-studio/start-link-studio.bat
+                start-link-studio.bat
               </code>{" "}
-              (Windows) or run <code className="font-mono-tech">python link-studio/server.py</code>.
+              (Windows). Python 3 and an internet connection are required for first-time setup.
             </li>
             <li>The engine binds to 127.0.0.1:4820 on this machine only; nothing is uploaded anywhere.</li>
             <li>Return here and click &ldquo;Recheck engine&rdquo;.</li>
           </ol>
+          <a
+            href={ENGINE_BUNDLE_URL}
+            download="link-studio-engine.zip"
+            className="mt-3 inline-flex rounded-full bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--fg-primary)] underline"
+          >
+            Download Windows local engine (ZIP)
+          </a>
           <p className="mt-2 text-xs">
             Visiting from a phone or another computer? Start the engine on that device, or run the site
             locally with <code className="font-mono-tech">npm run dev</code>.
