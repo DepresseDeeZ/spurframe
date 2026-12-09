@@ -38,12 +38,17 @@ export function LinkStudioTool({ initialUrl = "" }: { initialUrl?: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DetectResponse | null>(null);
+  const [confirmedRights, setConfirmedRights] = useState(false);
   const detectedSource = useMemo(() => detectSourceFromUrl(url), [url]);
 
   async function handleDetect(e: React.FormEvent) {
     e.preventDefault();
     if (!url.trim()) {
       setError("Please paste a video link first.");
+      return;
+    }
+    if (!confirmedRights) {
+      setError("Confirm that you have permission to process this link.");
       return;
     }
 
@@ -86,7 +91,7 @@ export function LinkStudioTool({ initialUrl = "" }: { initialUrl?: string }) {
             />
             <button
               type="submit"
-              disabled={loading || !url.trim()}
+              disabled={loading || !url.trim() || !confirmedRights}
               className="btn-lime inline-flex min-h-[48px] items-center justify-center rounded-xl px-6 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Detecting..." : "Detect link"}
@@ -108,6 +113,20 @@ export function LinkStudioTool({ initialUrl = "" }: { initialUrl?: string }) {
             </div>
             <span className="font-mono-tech">480p, 720p, 1080p, 1440p, 4K, MP3</span>
           </div>
+
+          <label className="flex min-h-[44px] items-start gap-3 rounded-xl border border-white/10 px-3 py-2.5 text-xs leading-5 text-[var(--fg-on-forest-muted)]">
+            <input
+              type="checkbox"
+              required
+              checked={confirmedRights}
+              onChange={(event) => setConfirmedRights(event.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent-lime)]"
+            />
+            <span>
+              I confirm that I own or have permission to process this URL. It will be sent to the
+              configured Link Studio provider for the requested metadata lookup.
+            </span>
+          </label>
         </form>
 
         {error && (
@@ -128,7 +147,7 @@ export function LinkStudioTool({ initialUrl = "" }: { initialUrl?: string }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={result.thumbnail}
-                alt=""
+                alt={`Thumbnail for ${result.title}`}
                 className="h-28 w-48 rounded-xl border border-[var(--border-subtle)] object-cover"
               />
             )}

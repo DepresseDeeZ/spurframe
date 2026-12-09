@@ -22,6 +22,7 @@ import {
 import { SpurframeLogo } from "@/components/artwork/RoyalMotifs";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { SignalTrailCanvas } from "@/components/motion/SignalTrailCanvas";
+import { CookieConsent } from "@/components/privacy/CookieConsent";
 import {
   getStoredTheme,
   setStoredTheme,
@@ -290,7 +291,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Film size={12} /> <Settings size={12} />
       </span>
 
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-24 md:pb-0">
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-5 py-7 text-xs text-[var(--fg-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p>SPURFRAME - browser-local tools for lawful creative work.</p>
+          <nav aria-label="Legal and privacy" className="flex flex-wrap gap-x-4 gap-y-2">
+            <Link href="/privacy" className="font-semibold hover:text-[var(--fg-primary)]">Privacy</Link>
+            <Link href="/terms" className="font-semibold hover:text-[var(--fg-primary)]">Terms</Link>
+            <Link href="/refunds" className="font-semibold hover:text-[var(--fg-primary)]">Refunds</Link>
+            <Link href="/cookies" className="font-semibold hover:text-[var(--fg-primary)]">Cookies</Link>
+            <Link href="/unsubscribe" className="font-semibold hover:text-[var(--fg-primary)]">Unsubscribe</Link>
+            <Link href="/contact" className="font-semibold hover:text-[var(--fg-primary)]">Contact</Link>
+          </nav>
+        </div>
+      </footer>
+
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <CookieConsent />
     </div>
   );
 }

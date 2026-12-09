@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s | SPURFRAME",
   },
   description:
-    "A kinetic, privacy-first creative studio and browser toolbox running 100% locally on your device.",
+    "A kinetic, browser-first creative studio and toolbox with local processing and explicit Link Studio service disclosure.",
   applicationName: "SPURFRAME",
 };
 

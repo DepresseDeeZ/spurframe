@@ -8,6 +8,7 @@ const STAGED_STORE = "staged-files";
 const RECENT_KEY = "spurframe:recent-tools";
 const FAVORITES_KEY = "spurframe:favorite-tools";
 const THEME_KEY = "spurframe:theme";
+const CONSENT_KEY = "spurframe:cookie-consent";
 const MAX_RECENT = 12;
 
 export type ThemePreference = "light" | "dark";
@@ -152,6 +153,8 @@ export async function clearAllLocalData(): Promise<void> {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(RECENT_KEY);
   window.localStorage.removeItem(FAVORITES_KEY);
+  window.localStorage.removeItem(THEME_KEY);
+  window.localStorage.removeItem(CONSENT_KEY);
   try {
     const db = await getDb();
     await db.clear(STAGED_STORE);

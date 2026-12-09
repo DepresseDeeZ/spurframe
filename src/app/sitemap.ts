@@ -14,6 +14,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/video-studio",
     "/privacy",
     "/terms",
+    "/refunds",
+    "/cookies",
+    "/unsubscribe",
     "/contact",
   ].map((path) => ({ url: `${base}${path}` }));
 
