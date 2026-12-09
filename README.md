@@ -46,8 +46,9 @@ default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'
 ### GitHub Pages
 
 The `main` branch deploys through `.github/workflows/deploy-pages.yml` to
-`https://depressedeez.github.io/spurframe/`. On first setup, set the repository's Pages source to
-**GitHub Actions** under **Settings → Pages**.
+`https://depressedeez.github.io/spurframe/`. The workflow requests Pages enablement automatically;
+if GitHub does not allow that, set the repository's Pages source to **GitHub Actions** under
+**Settings → Pages**.
 
 GitHub Pages serves only the static frontend. Video downloads still run on each user's computer:
 the Link Studio page provides a Windows engine ZIP. Users extract it, run `start-link-studio.bat`,
