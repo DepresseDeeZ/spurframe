@@ -4,7 +4,7 @@ import { CATEGORIES, TOOLS } from "@/lib/tools/registry";
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://spurframe.local";
+  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://umangraval.me/spurframe";
   const staticRoutes = [
     "",
     "/tools",

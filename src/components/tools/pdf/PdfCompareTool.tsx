@@ -20,7 +20,7 @@ export function PdfCompareTool() {
 
     try {
       const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      pdfjs.GlobalWorkerOptions.workerSrc = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/pdf.worker.min.mjs`;
 
       const results: { blob: Blob; url: string; diffCount: number }[] = [];
 

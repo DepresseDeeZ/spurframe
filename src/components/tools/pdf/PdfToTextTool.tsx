@@ -19,7 +19,7 @@ export function PdfToTextTool() {
 
     try {
       const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      pdfjs.GlobalWorkerOptions.workerSrc = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/pdf.worker.min.mjs`;
 
       const pdfData = await file.arrayBuffer();
       const pdf = await pdfjs.getDocument({ data: pdfData }).promise;
