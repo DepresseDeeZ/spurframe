@@ -97,7 +97,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             onKeyDown={handleKeyDown}
             placeholder="Search tools by task, format, or keyword..."
             aria-label="Search tools"
-            className="w-full bg-transparent text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:outline-none"
+            className="command-palette-input w-full bg-transparent text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]"
           />
           <button
             type="button"

@@ -172,6 +172,14 @@ h3 {
   outline-offset: 3px;
 }
 
+.command-palette-input:focus,
+.command-palette-input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
 /* Custom studio scrollbar */
 ::-webkit-scrollbar {
   width: 10px;
