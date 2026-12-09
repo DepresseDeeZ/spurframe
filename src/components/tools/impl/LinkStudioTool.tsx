@@ -33,8 +33,8 @@ function detectSourceFromUrl(rawUrl: string): string | null {
   return "Web Video";
 }
 
-export function LinkStudioTool() {
-  const [url, setUrl] = useState("");
+export function LinkStudioTool({ initialUrl = "" }: { initialUrl?: string }) {
+  const [url, setUrl] = useState(initialUrl);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DetectResponse | null>(null);
@@ -154,8 +154,7 @@ export function LinkStudioTool() {
                 <a
                   key={format.id}
                   href={format.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  download
                   className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm transition hover:border-[var(--accent-lime)] hover:-translate-y-0.5"
                 >
                   <div>

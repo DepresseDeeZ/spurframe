@@ -1,8 +1,8 @@
 import Fuse from "fuse.js";
-import { TOOLS } from "./tools/registry";
+import { UNIQUE_TOOLS } from "./tools/registry";
 import type { ToolDefinition } from "./tools/types";
 
-const fuse = new Fuse(TOOLS, {
+const fuse = new Fuse(UNIQUE_TOOLS, {
   keys: [
     { name: "name", weight: 0.45 },
     { name: "keywords", weight: 0.3 },
@@ -17,7 +17,7 @@ const fuse = new Fuse(TOOLS, {
 export function searchTools(query: string): ToolDefinition[] {
   const trimmed = query.trim();
   if (!trimmed) {
-    return TOOLS;
+    return UNIQUE_TOOLS;
   }
   return fuse
     .search(trimmed)

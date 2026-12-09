@@ -71,6 +71,20 @@ export function RadialPill({
   );
 
   if (href) {
+    if (href.startsWith("#")) {
+      return (
+        <a
+          href={href}
+          onMouseEnter={updateOrigin}
+          onMouseMove={updateOrigin}
+          aria-label={ariaLabel}
+          className={sharedClass}
+        >
+          {inner}
+        </a>
+      );
+    }
+
     const LinkComponent = href.startsWith("/tools/") ? ToolLink : Link;
     return (
       <LinkComponent

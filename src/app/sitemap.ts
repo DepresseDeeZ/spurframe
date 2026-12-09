@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { CATEGORIES, TOOLS } from "@/lib/tools/registry";
+import { CATEGORIES, UNIQUE_TOOLS } from "@/lib/tools/registry";
 
 export const dynamic = "force-static";
 
@@ -21,7 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${base}/category/${cat.id}`,
   }));
 
-  const toolRoutes = TOOLS.map((tool) => ({
+  const toolRoutes = UNIQUE_TOOLS.map((tool) => ({
     url: `${base}/tools/${tool.slug}`,
   }));
 

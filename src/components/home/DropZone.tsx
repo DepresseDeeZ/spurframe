@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ArrowRight, CheckCircle2, ClipboardPaste, Upload } from "lucide-react";
 import { stageFileInIndexedDb } from "@/lib/storage";
@@ -9,6 +8,8 @@ import { matchToolsForFile } from "@/lib/tools/registry";
 import { preloadTool } from "@/components/tools/ToolWorkbench";
 import type { ToolDefinition } from "@/lib/tools/types";
 import { RadialPill } from "@/components/motion/RadialPill";
+import { LinkStudioTool } from "@/components/tools/impl/LinkStudioTool";
+import { ToolWorkbench } from "@/components/tools/ToolWorkbench";
 
 type InputMode = "file" | "paste";
 
@@ -26,7 +27,6 @@ function formatBytes(bytes: number): string {
 }
 
 export function DropZone() {
-  const router = useRouter();
   const stageRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [inputMode, setInputMode] = useState<InputMode>("file");
@@ -34,6 +34,21 @@ export function DropZone() {
   const [staging, setStaging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [staged, setStaged] = useState<StagedResult | null>(null);
+  const [activeUrl, setActiveUrl] = useState("");
+  const [activeTool, setActiveTool] = useState<{ slug: string; stagedId: string } | null>(null);
+
+  function handleUrl(value: string) {
+    const trimmed = value.trim();
+    if (/^https?:\/\//i.test(trimmed)) {
+      setActiveUrl(trimmed);
+      requestAnimationFrame(() => {
+        document.getElementById("inline-link-studio")?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      });
+    }
+  }
 
   useEffect(() => {
     const el = stageRef.current;
@@ -92,6 +107,11 @@ export function DropZone() {
 
       const text = e.clipboardData?.getData("text/plain")?.trim();
       if (text) {
+        if (/^https?:\/\//i.test(text)) {
+          e.preventDefault();
+          handleUrl(text);
+          return;
+        }
         const isJson = text.startsWith("{") || text.startsWith("[");
         const isJwt = text.split(".").length === 3 && !text.includes(" ");
         const fileName = isJson ? "pasted.json" : isJwt ? "pasted-token.txt" : "pasted-note.txt";
@@ -117,6 +137,10 @@ export function DropZone() {
       const text = (await navigator.clipboard.readText()).trim();
       if (!text) {
         setError("Clipboard is empty. Copy JSON, JWT text, or paste an image with Ctrl+V.");
+        return;
+      }
+      if (/^https?:\/\//i.test(text)) {
+        handleUrl(text);
         return;
       }
       const isJson = text.startsWith("{") || text.startsWith("[");
@@ -243,7 +267,17 @@ export function DropZone() {
                   type="button"
                   onClick={() => {
                     preloadTool(tool.slug);
-                    router.push(`/tools/${tool.slug}?staged=${staged.stagedId}`);
+                    window.history.replaceState(
+                      null,
+                      "",
+                      `?staged=${encodeURIComponent(staged.stagedId)}#inline-tool-workbench`,
+                    );
+                    setActiveTool({ slug: tool.slug, stagedId: staged.stagedId });
+                    requestAnimationFrame(() => {
+                      document
+                        .getElementById("inline-tool-workbench")
+                        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                    });
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-lime)] px-4 py-2 text-xs font-bold text-[var(--accent-lime-ink)] transition-transform hover:scale-105"
                 >
@@ -255,6 +289,16 @@ export function DropZone() {
           </div>
         )}
       </div>
+      {activeUrl && (
+        <div id="inline-link-studio" className="scroll-mt-24 px-5 pt-5 sm:px-8">
+          <LinkStudioTool key={activeUrl} initialUrl={activeUrl} />
+        </div>
+      )}
+      {activeTool && (
+        <div id="inline-tool-workbench" className="scroll-mt-24 px-5 pt-5 sm:px-8">
+          <ToolWorkbench slug={activeTool.slug} />
+        </div>
+      )}
     </section>
   );
 }

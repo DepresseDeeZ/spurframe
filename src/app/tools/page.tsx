@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { CategoryIcon } from "@/components/artwork/RoyalMotifs";
 import { ToolShowcaseCards } from "@/components/home/ToolShowcaseCards";
-import { CATEGORIES, getCategoryCounts, TOOLS } from "@/lib/tools/registry";
+import { CATEGORIES, getCategoryCounts, UNIQUE_TOOLS } from "@/lib/tools/registry";
 
 export const metadata = {
   title: "All Tools",
@@ -15,7 +15,7 @@ export default function AllToolsPage() {
     <div className="space-y-12">
       <header className="rounded-[2.4rem] bg-[var(--bg-forest)] p-7 text-[var(--fg-on-forest)] sm:p-10">
         <h1 className="font-display text-4xl font-extrabold text-[var(--accent-lime)] sm:text-5xl">
-          All tools ({TOOLS.length})
+          All tools ({UNIQUE_TOOLS.length})
         </h1>
         <p className="mt-2 max-w-[60ch] text-base text-[var(--fg-on-forest-muted)]">
           Every instrument in this catalog executes locally in your browser without server uploads or analytics.

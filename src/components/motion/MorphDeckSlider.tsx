@@ -219,7 +219,8 @@ export function MorphDeckSlider() {
 
   return (
     <section
-      id="morph-studio"
+      id="studio-section"
+      data-studio-section
       ref={sectionRef}
       aria-labelledby="morph-studio-heading"
       className="mx-auto my-20 max-w-6xl px-5 sm:my-24 sm:px-8"

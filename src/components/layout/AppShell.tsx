@@ -99,14 +99,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (!hash || hash === "#") return;
       const dest = document.querySelector(hash);
       if (!dest) return;
+      e.preventDefault();
+      if (window.location.hash !== hash) {
+        window.history.pushState(null, "", hash);
+      }
+
       const smoother = ScrollSmoother.get();
       if (smoother) {
-        e.preventDefault();
         smoother.scrollTo(dest, true, "top 92px");
+      } else {
+        const top = dest.getBoundingClientRect().top + window.scrollY - 92;
+        window.scrollTo({
+          top: Math.max(0, top),
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
       }
     }
-    document.addEventListener("click", onHashAnchorClick);
-    return () => document.removeEventListener("click", onHashAnchorClick);
+    document.addEventListener("click", onHashAnchorClick, true);
+    return () => document.removeEventListener("click", onHashAnchorClick, true);
   }, []);
 
   useEffect(() => {

@@ -278,7 +278,7 @@ export function HeroWheel() {
           </p>
 
           <div className="kind-hero-line mt-8 flex flex-wrap items-center justify-center gap-4">
-            <RadialPill href="#morph-studio" variant="lime">
+            <RadialPill href="#studio-section" variant="lime">
               <span>Explore the studio</span>
               <ArrowDown size={16} aria-hidden="true" />
             </RadialPill>

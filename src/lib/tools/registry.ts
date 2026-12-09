@@ -95,7 +95,7 @@ export const CATEGORIES: ToolCategory[] = [
   },
 ];
 
-export const TOOLS: ToolDefinition[] = [
+const RAW_TOOLS: ToolDefinition[] = [
   ...IMAGE_TOOL_DEFINITIONS,
   ...PDF_TOOL_DEFINITIONS,
   {
@@ -280,6 +280,14 @@ export const TOOLS: ToolDefinition[] = [
   ...UTILITIES_SOCIAL_TOOL_DEFINITIONS,
   ...MEDIA_TOOL_DEFINITIONS,
 ];
+
+const seenSlugs = new Set<string>();
+export const UNIQUE_TOOLS = RAW_TOOLS.filter((tool) => {
+  if (seenSlugs.has(tool.slug)) return false;
+  seenSlugs.add(tool.slug);
+  return true;
+});
+export const TOOLS = UNIQUE_TOOLS;
 
 export function getToolBySlug(slug: string): ToolDefinition | undefined {
   return TOOLS.find((tool) => tool.slug === slug);

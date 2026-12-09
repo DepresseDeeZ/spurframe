@@ -42,7 +42,7 @@ const PRIVACY_PILLARS = [
   {
     title: "Local Link Studio companion",
     detail:
-      "Public static deployments never proxy external video URLs. Link Studio runs on your own PC via yt-dlp and ffmpeg for 4K saves.",
+      "Link Studio uses a server-side API to detect supported social video links while the API key remains in the hosting environment.",
     surface: "swatch-teal",
     tilt: "-rotate-1",
   },
@@ -323,7 +323,7 @@ export function HomeSections() {
       </section>
 
       {/* I. Curved Forest Dome Footer (Kind-50 curved finish) */}
-      <footer className="relative mt-24 bg-[var(--bg-forest)] pb-24 pt-20 text-[var(--fg-on-forest)] md:pb-14">
+      <footer className="relative mt-24 bg-[var(--bg-forest)] pb-16 pt-20 text-[var(--fg-on-forest)] md:pb-8">
         <svg
           viewBox="0 0 1440 72"
           preserveAspectRatio="none"

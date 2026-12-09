@@ -8,6 +8,20 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      {
+        source: "/tools/link-studio",
+        destination: "/link-studio",
+        permanent: true,
+      },
+      {
+        source: "/tools/video-studio",
+        destination: "/video-studio",
+        permanent: true,
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

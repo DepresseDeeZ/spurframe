@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getToolBySlug, TOOLS } from "@/lib/tools/registry";
+import { getToolBySlug, UNIQUE_TOOLS } from "@/lib/tools/registry";
 import { ToolShell } from "@/components/tools/ToolShell";
 import { ToolWorkbench } from "@/components/tools/ToolWorkbench";
 
 export function generateStaticParams() {
-  return TOOLS.map((tool) => ({ slug: tool.slug }));
+  return UNIQUE_TOOLS.map((tool) => ({ slug: tool.slug }));
 }
 
 export async function generateMetadata({
