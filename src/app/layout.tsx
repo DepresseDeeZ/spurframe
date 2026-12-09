@@ -32,10 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0A291C" },
-    { media: "(prefers-color-scheme: dark)", color: "#071810" },
-  ],
+  themeColor: "#071810",
 };
 
 export default function RootLayout({
@@ -46,6 +43,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-theme="dark"
       suppressHydrationWarning
       className={`${bricolage.variable} ${manrope.variable} ${jetbrains.variable}`}
     >

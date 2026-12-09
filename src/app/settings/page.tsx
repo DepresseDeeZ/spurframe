@@ -17,7 +17,7 @@ export default function SettingsPage() {
   const theme = useSyncExternalStore<ThemePreference>(
     subscribeStorageChange,
     getStoredTheme,
-    () => "light",
+    () => "dark",
   );
   const recentCount = useSyncExternalStore(
     subscribeStorageChange,

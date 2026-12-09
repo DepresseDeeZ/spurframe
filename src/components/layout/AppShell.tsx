@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const theme = useSyncExternalStore<ThemePreference>(
     subscribeStorageChange,
     getStoredTheme,
-    () => "light",
+    () => "dark",
   );
 
   useEffect(() => {

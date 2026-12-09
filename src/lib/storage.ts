@@ -135,10 +135,10 @@ export function subscribeStorageChange(callback: () => void): () => void {
 }
 
 export function getStoredTheme(): ThemePreference {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return "dark";
   const val = window.localStorage.getItem(THEME_KEY);
   if (val === "dark" || val === "light") return val;
-  return "light";
+  return "dark";
 }
 
 export function setStoredTheme(theme: ThemePreference): void {
