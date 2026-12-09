@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ArrowRight, CheckCircle2, ClipboardPaste, Upload } from "lucide-react";
 import { stageFileInIndexedDb } from "@/lib/storage";
 import { matchToolsForFile } from "@/lib/tools/registry";
+import { preloadTool } from "@/components/tools/ToolWorkbench";
 import type { ToolDefinition } from "@/lib/tools/types";
 import { RadialPill } from "@/components/motion/RadialPill";
 
@@ -240,7 +241,10 @@ export function DropZone() {
                 <button
                   key={tool.slug}
                   type="button"
-                  onClick={() => router.push(`/tools/${tool.slug}?staged=${staged.stagedId}`)}
+                  onClick={() => {
+                    preloadTool(tool.slug);
+                    router.push(`/tools/${tool.slug}?staged=${staged.stagedId}`);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-lime)] px-4 py-2 text-xs font-bold text-[var(--accent-lime-ink)] transition-transform hover:scale-105"
                 >
                   <span>Open in {tool.name}</span>

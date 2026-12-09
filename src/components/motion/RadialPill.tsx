@@ -2,6 +2,7 @@
 
 import React, { useRef } from "react";
 import Link from "next/link";
+import { ToolLink } from "@/components/tools/ToolLink";
 
 type PillVariant = "lime" | "forest" | "outline" | "outline-light" | "coral";
 
@@ -70,8 +71,9 @@ export function RadialPill({
   );
 
   if (href) {
+    const LinkComponent = href.startsWith("/tools/") ? ToolLink : Link;
     return (
-      <Link
+      <LinkComponent
         href={href}
         onMouseEnter={updateOrigin}
         onMouseMove={updateOrigin}
@@ -79,7 +81,7 @@ export function RadialPill({
         className={sharedClass}
       >
         {inner}
-      </Link>
+      </LinkComponent>
     );
   }
 

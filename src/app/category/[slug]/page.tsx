@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { CATEGORIES, getCategoryById, getToolsByCategory } from "@/lib/tools/registry";
 import { CategoryIcon } from "@/components/artwork/RoyalMotifs";
+import { ToolLink } from "@/components/tools/ToolLink";
 
 export function generateStaticParams() {
   return CATEGORIES.map((cat) => ({ slug: cat.id }));
@@ -87,7 +88,7 @@ export default async function CategoryPage({
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {tools.map((tool) => (
-            <Link
+            <ToolLink
               key={tool.slug}
               href={`/tools/${tool.slug}`}
               className="studio-card group flex flex-col justify-between p-7 transition-transform duration-200 hover:-translate-y-1"
@@ -101,7 +102,7 @@ export default async function CategoryPage({
                 </div>
                 <p className="mt-2 text-sm text-[var(--fg-muted)]">{tool.description}</p>
               </div>
-            </Link>
+            </ToolLink>
           ))}
         </div>
       )}

@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ArrowRight, ChevronLeft, ChevronRight, MoveHorizontal } from "lucide-react";
+import { ToolLink } from "@/components/tools/ToolLink";
 
 gsap.registerPlugin(useGSAP);
 
@@ -145,13 +145,13 @@ export function CollageCarousel() {
                 aria-label="Comparison split percentage"
                 className="morph-range w-full"
               />
-              <Link
+              <ToolLink
                 href="/tools/compress-image"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-lime)] hover:underline"
               >
                 <span>Open Image Compress</span>
                 <ArrowRight size={14} aria-hidden="true" />
-              </Link>
+              </ToolLink>
             </div>
           </article>
 
@@ -188,13 +188,13 @@ export function CollageCarousel() {
                   />
                 ))}
               </div>
-              <Link
+              <ToolLink
                 href="/tools/contrast-checker"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent-azure)] hover:underline"
               >
                 <span>Test colors</span>
                 <ArrowRight size={14} aria-hidden="true" />
-              </Link>
+              </ToolLink>
             </div>
           </article>
 
@@ -234,13 +234,13 @@ export function CollageCarousel() {
                 aria-label="Adjust PDF sheet fan spread"
                 className="morph-range w-full"
               />
-              <Link
+              <ToolLink
                 href="/tools/merge-pdf"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
               >
                 <span>Open PDF Merge</span>
                 <ArrowRight size={14} aria-hidden="true" />
-              </Link>
+              </ToolLink>
             </div>
           </article>
 
@@ -266,13 +266,13 @@ export function CollageCarousel() {
               <p className="text-xs leading-relaxed">
                 Inspect MP4/MKV metadata right in your browser, or run Link Studio locally for Facebook, Reddit, TikTok, and 4K streams.
               </p>
-              <Link
+              <ToolLink
                 href="/link-studio"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
               >
                 <span>Open Link Studio 4K</span>
                 <ArrowRight size={14} aria-hidden="true" />
-              </Link>
+              </ToolLink>
             </div>
           </article>
         </div>

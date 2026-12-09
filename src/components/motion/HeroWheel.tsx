@@ -5,6 +5,7 @@ import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ToolLink } from "@/components/tools/ToolLink";
 import { RadialPill } from "./RadialPill";
 
 gsap.registerPlugin(useGSAP);
@@ -295,17 +296,18 @@ export function HeroWheel() {
               const isSelected = index === activeIndex;
               const arcDrop = [18, 6, 0, 0, 6, 18][index] ?? 0;
               return (
-                <button
+                <ToolLink
                   key={card.id}
-                  type="button"
-                  onClick={() => setActiveIndex(index)}
+                  href={card.href}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onFocus={() => setActiveIndex(index)}
                   style={{
                     transform: isSelected
                       ? "translateY(-10px) scale(1.04) rotate(0deg)"
                       : `translateY(${arcDrop}px) rotate(${card.tiltDeg}deg)`,
                     clipPath: "url(#spur-wheel-card-arc)",
                   }}
-                  aria-pressed={isSelected}
+                  aria-current={isSelected ? "true" : undefined}
                   className={`wheel-card-item flex h-44 w-full cursor-pointer flex-col justify-between p-4 text-left transition-transform duration-300 ${card.surfaceClass} ${
                     isSelected ? "ring-4 ring-[var(--accent-lime)]" : ""
                   }`}
@@ -325,7 +327,7 @@ export function HeroWheel() {
                     <p className="font-display text-base font-bold leading-tight">{card.label}</p>
                     <p className="mt-0.5 text-[11px] font-medium">{card.metric}</p>
                   </div>
-                </button>
+                </ToolLink>
               );
             })}
           </div>

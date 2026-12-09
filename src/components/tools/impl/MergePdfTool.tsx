@@ -27,25 +27,27 @@ export function MergePdfTool() {
   const [error, setError] = useState<string | null>(null);
 
   const addPdfFiles = useCallback(async (files: FileList | File[]) => {
+    const incoming = Array.from(files);
+    if (incoming.length === 0) return;
     setError(null);
-    const { PDFDocument } = await import("pdf-lib");
+    const { PDFDocument } = await import("@cantoo/pdf-lib");
     const next: PdfQueueItem[] = [];
 
-    for (const file of Array.from(files)) {
+    for (const file of incoming) {
       if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
         setError(`Skipped "${file.name}" because it is not a PDF file.`);
         continue;
       }
       try {
         const bytes = await file.arrayBuffer();
-        const doc = await PDFDocument.load(bytes, { ignoreEncryption: false });
+        const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
         next.push({
           id: `${file.name}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
           file,
           pageCount: doc.getPageCount(),
         });
       } catch {
-        setError(`Could not read "${file.name}". Encrypted or malformed PDFs cannot be merged.`);
+        setError(`Could not read "${file.name}". Malformed or unsupported PDF.`);
       }
     }
 
@@ -145,9 +147,10 @@ export function MergePdfTool() {
             accept="application/pdf,.pdf"
             className="sr-only"
             onChange={(e) => {
-              if (e.target.files && e.target.files.length > 0) {
-                void addPdfFiles(e.target.files);
-                e.target.value = "";
+              const selected = e.target.files ? Array.from(e.target.files) : [];
+              e.target.value = "";
+              if (selected.length > 0) {
+                void addPdfFiles(selected);
               }
             }}
           />
@@ -201,12 +204,28 @@ export function MergePdfTool() {
       )}
 
       {items.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-soft)] px-6 py-12 text-center">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => inputRef.current?.click()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              inputRef.current?.click();
+            }
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files?.length) void addPdfFiles(e.dataTransfer.files);
+          }}
+          className="cursor-pointer rounded-3xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-soft)] px-6 py-12 text-center transition-colors hover:border-[var(--accent-azure)]"
+        >
           <p className="font-display text-2xl font-bold text-[var(--fg-primary)]">
             Add at least two PDF documents
           </p>
           <p className="mt-1 text-sm text-[var(--fg-muted)]">
-            Files stay in browser memory and are assembled with pdf-lib.
+            Click here or drag PDFs directly. Files stay in browser memory and are assembled locally.
           </p>
         </div>
       ) : (

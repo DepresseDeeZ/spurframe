@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Search, X } from "lucide-react";
 import { CategoryIcon } from "@/components/artwork/RoyalMotifs";
+import { preloadTool } from "@/components/tools/ToolWorkbench";
 import { searchTools } from "@/lib/search";
 import { getCategoryById } from "@/lib/tools/registry";
 
@@ -21,6 +22,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const results = useMemo(() => searchTools(query), [query]);
   const selectedIndex =
     results.length === 0 ? 0 : Math.min(rawSelectedIndex, results.length - 1);
+
+  useEffect(() => {
+    if (!open) return;
+    const slug = results[selectedIndex]?.slug;
+    if (!slug) return;
+    preloadTool(slug);
+  }, [open, results, selectedIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -43,6 +51,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   if (!open) return null;
 
   function navigateTo(slug: string) {
+    preloadTool(slug);
     onClose();
     setQuery("");
     setSelectedIndex(0);

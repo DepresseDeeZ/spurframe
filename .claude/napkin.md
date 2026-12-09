@@ -7,16 +7,18 @@
 - Each item includes date + "Do instead".
 
 ## Execution & Validation (Highest Priority)
-1. **[2026-12-08] Static export compatibility and Tailwind v4 in Next.js 16**
-   Do instead: Keep `output: "export"`, `images: { unoptimized: true }`, AND the `turbopack.rules["*.css"]` loader (`@tailwindcss/turbopack`) in `next.config.ts`, avoid `cacheComponents: true`, and verify compiled CSS in `npm run build` + live browser.
+1. **[2026-12-09] Static export compatibility (`trailingSlash` + `<Link>` prefetch)**
+   Do instead: Keep `output: "export"`, `trailingSlash: true`, `images: { unoptimized: true }`, and `@tailwindcss/turbopack` in `next.config.ts`, and set `prefetch={false}` on Next.js 16 `<Link>` wrappers over static tool routes so cached invalid RSC prefetches do not block click navigation.
 2. **[2026-12-08] Contrast ratios and anti-slop tokens on Warm Ivory (#F7F1E5)**
    Do instead: Never use `#C83E36` or `#D5A94F` as normal-size body text on `#F7F1E5` (4.45:1 fails AA); use `#AE2E27` (5.80:1) for crimson text, `#835F14` (5.17:1) for burnished gold text, and `#FCF6EC` (4.65:1, passes REFLEX 7b pure-white check) on `#C83E36`.
 3. **[2026-12-08] Referential stability for useSyncExternalStore snapshots**
    Do instead: Cache parsed arrays from `localStorage` by raw JSON string in `src/lib/storage.ts` so repeated `getSnapshot` calls return the exact same array reference (`===`) instead of triggering React error #185.
+4. **[2026-12-09] Client-side PDF APIs (`@cantoo/pdf-lib` + `pdfjs-dist` v5)**
+   Do instead: Use `@cantoo/pdf-lib` (`doc.encrypt(...)`, `PDFDocument.load(bytes, { password })`, `doc.getAttachments()`) for real browser PDF encryption/decryption/attachments, and pass `canvas` to `page.render({ canvas, canvasContext, viewport }).promise` in `pdfjs-dist` v5.
 
 ## Shell & Command Reliability
-1. **[2026-12-08] Windows PowerShell 5.1 syntax**
-   Do instead: Use `;` instead of `&&` / `||` in `run_command`, and check `$LASTEXITCODE` when chaining commands.
+2. **[2026-12-08] Windows PowerShell 5.1 syntax & large scripts**
+   Do instead: Use `;` instead of `&&` / `||` in `run_command`, check `$LASTEXITCODE`, and write `.mjs` files to scratch instead of inline double-quoted Node one-liners.
 
 ## Domain Behavior Guardrails
 1. **[2026-12-08] Strict single source of truth for SPURFRAME tools**

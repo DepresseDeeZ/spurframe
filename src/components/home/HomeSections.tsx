@@ -9,6 +9,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ChevronDown, Clock, ShieldCheck, Star } from "lucide-react";
 import { CategoryIcon } from "@/components/artwork/RoyalMotifs";
 import { DropZone } from "@/components/home/DropZone";
+import { ToolLink } from "@/components/tools/ToolLink";
 import { CollageCarousel } from "@/components/motion/CollageCarousel";
 import { HeroWheel } from "@/components/motion/HeroWheel";
 import { MorphDeckSlider } from "@/components/motion/MorphDeckSlider";
@@ -204,24 +205,24 @@ export function HomeSections() {
             </h2>
             <div className="mt-4 flex flex-wrap gap-3">
               {recentTools.slice(0, 6).map((t) => (
-                <Link
+                <ToolLink
                   key={`rec-${t.slug}`}
                   href={`/tools/${t.slug}`}
                   className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--fg-primary)] transition-colors hover:bg-[var(--bg-forest)] hover:text-[var(--fg-on-forest)]"
                 >
                   <Clock size={13} aria-hidden="true" />
                   <span>{t.name}</span>
-                </Link>
+                </ToolLink>
               ))}
               {favoriteTools.slice(0, 6).map((t) => (
-                <Link
+                <ToolLink
                   key={`fav-${t.slug}`}
                   href={`/tools/${t.slug}`}
                   className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-coral)] px-4 py-2 text-xs font-semibold text-[var(--accent-coral-ink)] transition-transform hover:scale-105"
                 >
                   <Star size={13} aria-hidden="true" />
                   <span>{t.name}</span>
-                </Link>
+                </ToolLink>
               ))}
             </div>
           </div>

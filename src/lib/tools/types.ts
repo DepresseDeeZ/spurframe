@@ -17,6 +17,7 @@ export interface ToolCategory {
   name: string;
   description: string;
   accent: "cobalt" | "gold" | "crimson" | "sky";
+  additionalToolSlugs?: string[];
 }
 
 export interface ToolDefinition {

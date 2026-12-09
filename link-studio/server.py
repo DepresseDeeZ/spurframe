@@ -13,6 +13,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import socket
 import threading
 import time
@@ -38,6 +39,10 @@ except ImportError:  # pragma: no cover
 APP_DIR = Path(__file__).resolve().parent
 DOWNLOADS_DIR = APP_DIR / "downloads"
 DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
+COOKIES_DIR = APP_DIR / "cookies"
+COOKIES_DIR.mkdir(parents=True, exist_ok=True)
+
+KNOWN_BROWSERS = {"chrome", "firefox", "edge", "safari", "brave", "opera", "vivaldi", "chromium", "whale"}
 
 QUALITY_TIERS = [
     {"id": "480", "label": "480p SD", "height": 480},
@@ -62,7 +67,28 @@ def get_ffmpeg_path() -> str | None:
                 return exe
         except Exception:
             pass
-    return None
+    return shutil.which("ffmpeg")
+
+
+def resolve_js_runtimes() -> dict[str, dict[str, str]]:
+    """Return available JS runtimes (deno/node/bun/quickjs) for yt-dlp extractors."""
+    runtimes: dict[str, dict[str, str]] = {}
+    for runtime in ("deno", "node", "bun", "quickjs"):
+        exe = shutil.which(runtime)
+        if exe:
+            runtimes[runtime] = {"path": exe}
+            break
+    return runtimes
+
+
+def is_allowed_origin(origin: str) -> bool:
+    """Allow loopback HTTP(S) origins and trusted HTTPS frontends (needed for Private Network Access)."""
+    clean = (origin or "").strip()
+    if not clean:
+        return False
+    if re.match(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$", clean, re.IGNORECASE):
+        return True
+    return bool(re.match(r"^https://[A-Za-z0-9._-]+(:\d+)?$", clean))
 
 
 def is_private_host(hostname: str) -> bool:
@@ -192,18 +218,77 @@ def build_quality_tiers(formats: list[dict[str, Any]]) -> tuple[int, list[dict[s
     return max_height, tiers
 
 
-def inspect_media(url: str) -> dict[str, Any]:
+def resolve_cookie_args(payload: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
+    """Translate cookie preferences into yt-dlp options.
+
+    Supported payload keys:
+      cookieMode: "none" | "browser" | "file"
+      cookieBrowser: "chrome" | "firefox" | ... (yt-dlp browser names)
+      cookieProfile: optional keyring/profile suffix, e.g. "chrome:Profile 1"
+      cookieFileText: raw Netscape cookies.txt content (saved server-side)
+    Returns (ydl_opts_additions, note) where note explains what was applied.
+    """
+    mode = str(payload.get("cookieMode") or "none").strip().lower()
+    if mode in {"", "none", "off"}:
+        return {}, None
+
+    if mode == "browser":
+        browser = str(payload.get("cookieBrowser") or "chrome").strip().lower()
+        if browser not in KNOWN_BROWSERS:
+            raise ValueError(f"Unsupported browser for cookie extraction: {browser}")
+        profile = str(payload.get("cookieProfile") or "").strip()
+        source = f"{browser}:{profile}" if profile else browser
+        return {"cookiefile": None, "cookiesfrombrowser": (browser, None, None, None) if not profile else _parse_browser_spec(source)}, (
+            f"Using cookies from {source} (read-only)."
+        )
+
+    if mode == "file":
+        text = str(payload.get("cookieFileText") or "")
+        if not text.strip():
+            raise ValueError("Paste your Netscape-format cookies.txt content or choose browser extraction.")
+        token = uuid.uuid4().hex[:12]
+        cookie_path = COOKIES_DIR / f"cookies-{token}.txt"
+        cookie_path.write_text(text, encoding="utf-8")
+        return {"cookiesfrombrowser": None, "cookiefile": str(cookie_path)}, (
+            "Using an uploaded cookies.txt session (kept on this machine only)."
+        )
+
+    raise ValueError(f"Unknown cookie mode: {mode}")
+
+
+def _parse_browser_spec(source: str) -> tuple[str, Any, Any, Any]:
+    """Parse 'browser:keyring:profile:container' into yt-dlp's 4-tuple."""
+    parts = source.split(":")
+    browser = parts[0].strip().lower()
+    keyring = parts[1].strip() if len(parts) > 1 and parts[1].strip() else None
+    profile = parts[2].strip() if len(parts) > 2 and parts[2].strip() else None
+    container = parts[3].strip() if len(parts) > 3 and parts[3].strip() else None
+    return (browser, keyring, profile, container)
+
+
+def apply_cookies(ydl_opts: dict[str, Any], cookie_args: dict[str, Any]) -> None:
+    for key, value in cookie_args.items():
+        if value is not None:
+            ydl_opts[key] = value
+
+
+def inspect_media(url: str, cookie_args: dict[str, Any] | None = None) -> dict[str, Any]:
     if yt_dlp is None:
         raise RuntimeError("yt-dlp Python package is not installed.")
     valid_url = validate_media_url(url)
 
-    ydl_opts = {
+    ydl_opts: dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
         "extract_flat": False,
         "socket_timeout": 20,
     }
+    js_rt = resolve_js_runtimes()
+    if js_rt:
+        ydl_opts["js_runtimes"] = js_rt
+    if cookie_args:
+        apply_cookies(ydl_opts, cookie_args)
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(valid_url, download=False)
 
@@ -230,7 +315,7 @@ def inspect_media(url: str) -> dict[str, Any]:
     }
 
 
-def start_download_job(url: str, quality_id: str) -> dict[str, Any]:
+def start_download_job(url: str, quality_id: str, cookie_args: dict[str, Any] | None = None) -> dict[str, Any]:
     if yt_dlp is None:
         raise RuntimeError("yt-dlp Python package is not installed.")
     valid_url = validate_media_url(url)
@@ -257,7 +342,7 @@ def start_download_job(url: str, quality_id: str) -> dict[str, Any]:
 
     worker = threading.Thread(
         target=_run_download_worker,
-        args=(job_id, valid_url, quality_id),
+        args=(job_id, valid_url, quality_id, cookie_args or {}),
         daemon=True,
     )
     worker.start()
@@ -270,10 +355,10 @@ def _update_job(job_id: str, **updates: Any) -> None:
             JOBS[job_id].update(updates)
 
 
-def _run_download_worker(job_id: str, url: str, quality_id: str) -> None:
+def _run_download_worker(job_id: str, url: str, quality_id: str, cookie_args: dict[str, Any]) -> None:
     ffmpeg_exe = get_ffmpeg_path()
     suffix = "MP3" if quality_id == "audio" else f"{quality_id}p"
-    outtmpl = str(DOWNLOADS_DIR / f"%(title).70B [{suffix}-{job_id}].%(ext)s")
+    outtmpl = str(DOWNLOADS_DIR / f"%(title).60s [{suffix}-{job_id}].%(ext)s")
 
     def on_progress(d: dict[str, Any]) -> None:
         state = d.get("status")
@@ -304,8 +389,14 @@ def _run_download_worker(job_id: str, url: str, quality_id: str) -> None:
         "restrictfilenames": False,
         "windowsfilenames": True,
     }
+    js_rt = resolve_js_runtimes()
+    if js_rt:
+        ydl_opts["js_runtimes"] = js_rt
     if ffmpeg_exe:
         ydl_opts["ffmpeg_location"] = ffmpeg_exe
+
+    if cookie_args:
+        apply_cookies(ydl_opts, cookie_args)
 
     if quality_id == "audio":
         ydl_opts["format"] = "bestaudio/best"
@@ -346,10 +437,14 @@ def _run_download_worker(job_id: str, url: str, quality_id: str) -> None:
                 resolved_file = mp4_candidate
 
         if resolved_file is None:
-            if prepared.exists():
+            if prepared.exists() and not prepared.name.endswith((".part", ".ytdl", ".temp")):
                 resolved_file = prepared
             else:
-                matches = list(DOWNLOADS_DIR.glob(f"*{job_id}*"))
+                matches = [
+                    p
+                    for p in DOWNLOADS_DIR.glob(f"*{job_id}*")
+                    if p.is_file() and not p.name.endswith((".part", ".ytdl", ".temp"))
+                ]
                 if matches:
                     resolved_file = max(matches, key=lambda p: p.stat().st_mtime)
 
@@ -377,7 +472,7 @@ class LinkStudioHandler(BaseHTTPRequestHandler):
 
     def _allowed_origin(self) -> str | None:
         origin = (self.headers.get("Origin") or "").strip()
-        if re.match(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$", origin):
+        if is_allowed_origin(origin):
             return origin
         return None
 
@@ -387,7 +482,9 @@ class LinkStudioHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Access-Control-Request-Private-Network")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.send_header("Access-Control-Expose-Headers", "Content-Disposition")
 
     def do_OPTIONS(self) -> None:
         self.send_response(HTTPStatus.NO_CONTENT)
@@ -488,7 +585,10 @@ class LinkStudioHandler(BaseHTTPRequestHandler):
         if path == "/api/inspect":
             try:
                 body = self._read_json_body()
-                result = inspect_media(str(body.get("url", "")))
+                cookie_args, note = resolve_cookie_args(body)
+                result = inspect_media(str(body.get("url", "")), cookie_args)
+                if note:
+                    result["cookieNote"] = note
                 self._send_json(HTTPStatus.OK, result)
             except ValueError as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
@@ -499,7 +599,10 @@ class LinkStudioHandler(BaseHTTPRequestHandler):
         if path == "/api/download":
             try:
                 body = self._read_json_body()
-                job = start_download_job(str(body.get("url", "")), str(body.get("qualityId", "1080")))
+                cookie_args, _note = resolve_cookie_args(body)
+                job = start_download_job(
+                    str(body.get("url", "")), str(body.get("qualityId", "1080")), cookie_args
+                )
                 job.pop("filePath", None)
                 self._send_json(HTTPStatus.ACCEPTED, job)
             except ValueError as exc:

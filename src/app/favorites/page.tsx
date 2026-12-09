@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useSyncExternalStore } from "react";
-import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
 import { getToolBySlug } from "@/lib/tools/registry";
+import { ToolLink } from "@/components/tools/ToolLink";
 import {
   getFavoriteToolSlugs,
   subscribeStorageChange,
@@ -51,12 +51,12 @@ export default function FavoritesPage() {
               key={tool.slug}
               className="studio-card flex items-center justify-between gap-4 p-6"
             >
-              <Link href={`/tools/${tool.slug}`} className="min-w-0 flex-1">
+              <ToolLink href={`/tools/${tool.slug}`} className="min-w-0 flex-1">
                 <h2 className="font-display text-2xl font-bold text-[var(--fg-primary)] hover:text-[var(--accent-azure)]">
                   {tool.name}
                 </h2>
                 <p className="mt-1 text-sm text-[var(--fg-muted)]">{tool.description}</p>
-              </Link>
+              </ToolLink>
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
@@ -66,13 +66,13 @@ export default function FavoritesPage() {
                 >
                   <Star size={15} fill="currentColor" />
                 </button>
-                <Link
+                <ToolLink
                   href={`/tools/${tool.slug}`}
                   aria-label={`Open ${tool.name}`}
                   className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-forest)] text-[var(--fg-on-forest)]"
                 >
                   <ArrowRight size={15} />
-                </Link>
+                </ToolLink>
               </div>
             </div>
           ))}

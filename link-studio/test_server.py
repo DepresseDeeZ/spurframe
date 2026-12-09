@@ -46,11 +46,11 @@ class LinkStudioTests(unittest.TestCase):
         self.assertTrue(by_id["audio"]["available"])
 
     def test_cors_allows_localhost_only(self) -> None:
-        import re
-        pattern = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
-        self.assertIsNotNone(re.match(pattern, "http://localhost:4173"))
-        self.assertIsNotNone(re.match(pattern, "http://127.0.0.1:4820"))
-        self.assertIsNone(re.match(pattern, "https://evil.example.com"))
+        self.assertTrue(server.is_allowed_origin("http://localhost:4173"))
+        self.assertTrue(server.is_allowed_origin("http://127.0.0.1:4820"))
+        self.assertTrue(server.is_allowed_origin("https://spurframe.example.com"))
+        self.assertFalse(server.is_allowed_origin("http://evil.example.com"))
+        self.assertFalse(server.is_allowed_origin(""))
 
 
 if __name__ == "__main__":

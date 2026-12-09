@@ -1,4 +1,8 @@
 import type { CategoryId, ToolCategory, ToolDefinition } from "./types";
+import { BUSINESS_TOOLS, BUSINESS_ALIAS_SLUGS } from "./business-registry";
+import { DATA_TOOL_DEFINITIONS } from "./data-registry";
+import { IMAGE_TOOL_DEFINITIONS } from "./image-registry";
+import { PDF_TOOL_DEFINITIONS, PDF_ALIAS_SLUGS } from "./pdf-registry";
 
 export const CATEGORIES: ToolCategory[] = [
   {
@@ -12,6 +16,7 @@ export const CATEGORIES: ToolCategory[] = [
     name: "PDF",
     description: "Assemble, split, rotate, and inspect PDF documents locally in memory.",
     accent: "crimson",
+    additionalToolSlugs: PDF_ALIAS_SLUGS,
   },
   {
     id: "data",
@@ -54,6 +59,7 @@ export const CATEGORIES: ToolCategory[] = [
     name: "Business",
     description: "Create local invoice PDFs and calculate operating margins cleanly.",
     accent: "gold",
+    additionalToolSlugs: BUSINESS_ALIAS_SLUGS,
   },
   {
     id: "social",
@@ -76,6 +82,8 @@ export const CATEGORIES: ToolCategory[] = [
 ];
 
 export const TOOLS: ToolDefinition[] = [
+  ...IMAGE_TOOL_DEFINITIONS,
+  ...PDF_TOOL_DEFINITIONS,
   {
     slug: "compress-image",
     name: "Image Compress",
@@ -88,20 +96,6 @@ export const TOOLS: ToolDefinition[] = [
       "Drop or choose a JPEG, PNG, or WebP image (or pass one from the Home Drop Zone).",
       "Select your target output format and quality percentage.",
       "Inspect the original vs. compressed size delta and download the result directly.",
-    ],
-  },
-  {
-    slug: "merge-pdf",
-    name: "PDF Merge",
-    category: "pdf",
-    description: "Combine multiple PDF documents into one ordered file directly in browser memory.",
-    keywords: ["pdf", "merge", "combine", "join", "document", "pages"],
-    acceptedFileTypes: ["application/pdf", ".pdf"],
-    popular: true,
-    instructions: [
-      "Add two or more PDF files from your device or stage them from the Drop Zone.",
-      "Reorder files using the up and down controls to set the final page sequence.",
-      "Click Merge PDFs to assemble and download the combined document locally.",
     ],
   },
   {
@@ -264,6 +258,8 @@ export const TOOLS: ToolDefinition[] = [
     popular: false,
     instructions: ["Set character pools and length.", "Regenerate and copy securely."],
   },
+  ...BUSINESS_TOOLS,
+  ...DATA_TOOL_DEFINITIONS,
 ];
 
 export function getToolBySlug(slug: string): ToolDefinition | undefined {
@@ -275,7 +271,9 @@ export function getCategoryById(id: string): ToolCategory | undefined {
 }
 
 export function getToolsByCategory(categoryId: CategoryId): ToolDefinition[] {
-  return TOOLS.filter((tool) => tool.category === categoryId);
+  const category = getCategoryById(categoryId);
+  const additionalSlugs = new Set(category?.additionalToolSlugs ?? []);
+  return TOOLS.filter((tool) => tool.category === categoryId || additionalSlugs.has(tool.slug));
 }
 
 export function getCategoryCounts(): Record<CategoryId, number> {
@@ -285,6 +283,9 @@ export function getCategoryCounts(): Record<CategoryId, number> {
   >;
   for (const tool of TOOLS) {
     counts[tool.category] += 1;
+  }
+  for (const category of CATEGORIES) {
+    counts[category.id] += category.additionalToolSlugs?.length ?? 0;
   }
   return counts;
 }

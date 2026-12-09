@@ -1,8 +1,12 @@
 "use client";
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ScrollSmoother } from "gsap/ScrollSmoother";
 import {
   Clock,
   Film,
@@ -25,6 +29,8 @@ import {
   type ThemePreference,
 } from "@/lib/storage";
 
+gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollSmoother);
+
 const TOP_LINKS = [
   { href: "/tools", label: "Tools" },
   { href: "/link-studio", label: "Link Studio" },
@@ -36,6 +42,8 @@ const TOP_LINKS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const smootherRef = useRef<ScrollSmoother | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [trailActive, setTrailActive] = useState(false);
 
@@ -48,6 +56,58 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const smoother = ScrollSmoother.create({
+          wrapper: "#smooth-wrapper",
+          content: "#smooth-content",
+          smooth: 1.05,
+          effects: true,
+          smoothTouch: 0.1,
+        });
+        smootherRef.current = smoother;
+        const timer = window.setTimeout(() => ScrollTrigger.refresh(true), 120);
+        return () => {
+          window.clearTimeout(timer);
+          smootherRef.current = null;
+          smoother.kill();
+        };
+      });
+    },
+    { scope: wrapperRef },
+  );
+
+  useEffect(() => {
+    const smoother = smootherRef.current;
+    if (smoother) {
+      smoother.scrollTo(0, false);
+    } else {
+      window.scrollTo(0, 0);
+    }
+    const rafId = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => window.cancelAnimationFrame(rafId);
+  }, [pathname]);
+
+  useEffect(() => {
+    function onHashAnchorClick(e: MouseEvent) {
+      const target = (e.target as HTMLElement | null)?.closest("a[href^='#']") as HTMLAnchorElement | null;
+      if (!target) return;
+      const hash = target.getAttribute("href");
+      if (!hash || hash === "#") return;
+      const dest = document.querySelector(hash);
+      if (!dest) return;
+      const smoother = ScrollSmoother.get();
+      if (smoother) {
+        e.preventDefault();
+        smoother.scrollTo(dest, true, "top 92px");
+      }
+    }
+    document.addEventListener("click", onHashAnchorClick);
+    return () => document.removeEventListener("click", onHashAnchorClick);
+  }, []);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -76,7 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="studio-pill-nav pointer-events-auto mx-auto flex max-w-5xl items-center justify-between gap-3 px-3 py-2 sm:px-4">
           <Link
             href="/"
-            className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 transition-colors hover:bg-[var(--bg-soft)]"
+            className="flex shrink-0 items-center gap-2.5 rounded-full py-1 pl-1 pr-3 transition-colors hover:bg-[var(--bg-soft)]"
           >
             <SpurframeLogo size={30} />
             <span className="font-display text-lg font-extrabold tracking-tight text-[var(--fg-primary)]">
@@ -91,7 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  className={`whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
                     active
                       ? "tab-active-pill"
                       : "text-[var(--fg-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--fg-primary)]"
@@ -103,7 +163,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setTrailActive((prev) => !prev)}
@@ -128,7 +188,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Search size={14} aria-hidden="true" />
               <span>Search</span>
-              <kbd className="font-mono-tech hidden rounded-full bg-white/15 px-2 py-0.5 text-[10px] tracking-tight sm:inline">
+              <kbd className="font-mono-tech hidden whitespace-nowrap rounded-full bg-white/15 px-2 py-0.5 text-[10px] tracking-tight sm:inline">
                 Ctrl K
               </kbd>
             </button>
@@ -145,16 +205,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main id="main-content" className="min-w-0">
-        {isHome ? (
-          children
-        ) : (
-          <div className="mx-auto max-w-5xl px-4 pb-24 pt-24 sm:px-8 sm:pb-16 sm:pt-28">
-            {children}
-          </div>
-        )}
-      </main>
+      {/* Main Content wrapped in GSAP ScrollSmoother */}
+      <div id="smooth-wrapper" ref={wrapperRef}>
+        <div id="smooth-content">
+          <main id="main-content" className="min-w-0">
+            {isHome ? (
+              children
+            ) : (
+              <div className="mx-auto max-w-5xl px-4 pb-24 pt-24 sm:px-8 sm:pb-16 sm:pt-28">
+                {children}
+              </div>
+            )}
+          </main>
+        </div>
+      </div>
 
       {/* Mobile Floating Pill Bottom Dock */}
       <nav

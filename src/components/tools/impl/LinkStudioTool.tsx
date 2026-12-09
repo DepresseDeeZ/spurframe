@@ -1,9 +1,21 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Download, Link2, RefreshCw, Sparkles } from "lucide-react";
+import { Download, FileText, Link2, RefreshCw, Sparkles, UserRound } from "lucide-react";
 
-const ENGINE_URL = "http://127.0.0.1:4820";
+const DEFAULT_ENGINE_URL = process.env.NEXT_PUBLIC_LINK_STUDIO_URL || "http://127.0.0.1:4820";
+const ENGINE_STORAGE_KEY = "spurframe:link-studio:engine-url";
+
+function getStoredEngineUrl(): string {
+  if (typeof window === "undefined") return DEFAULT_ENGINE_URL;
+  try {
+    const saved = window.localStorage.getItem(ENGINE_STORAGE_KEY);
+    if (saved && /^https?:\/\//i.test(saved.trim())) return saved.trim().replace(/\/+$/, "");
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_ENGINE_URL;
+}
 
 interface TierOption {
   id: string;
@@ -21,6 +33,7 @@ interface InspectResult {
   durationText: string;
   maxHeight: number;
   hasFfmpeg: boolean;
+  cookieNote?: string;
   tiers: TierOption[];
 }
 
@@ -33,6 +46,19 @@ interface JobSnapshot {
   filename: string | null;
   error: string | null;
 }
+
+type CookieMode = "none" | "browser" | "file";
+
+const COOKIE_BROWSERS = [
+  { id: "chrome", label: "Chrome" },
+  { id: "firefox", label: "Firefox" },
+  { id: "edge", label: "Edge" },
+  { id: "brave", label: "Brave" },
+  { id: "opera", label: "Opera" },
+  { id: "vivaldi", label: "Vivaldi" },
+  { id: "safari", label: "Safari" },
+  { id: "chromium", label: "Chromium" },
+];
 
 function guessPlatform(raw: string): string {
   const s = raw.toLowerCase();
@@ -51,8 +77,31 @@ function guessPlatform(raw: string): string {
   }
 }
 
+/** Explains why the browser could not reach the local engine, with the fix. */
+function fetchFailureHint(): string {
+  if (typeof window === "undefined") {
+    return "Local engine unreachable. Launch link-studio/start-link-studio.bat, then click Recheck engine.";
+  }
+  const isHttps = window.location.protocol === "https:";
+  const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  if (isHttps && !isLocalHost) {
+    // Chrome allows http://127.0.0.1 from https pages; Safari/Firefox and some
+    // corporate browsers block the mixed-content request entirely.
+    return (
+      "Local engine unreachable from this HTTPS site. Two common causes: (1) the desktop engine isn't " +
+      "running — launch link-studio/start-link-studio.bat on this computer; (2) your browser blocks " +
+      "HTTP loopback from HTTPS pages (Firefox and Safari do). If blocked, open this tool over " +
+      "http://localhost instead, or use the bundled desktop app."
+    );
+  }
+  return "Local engine offline. Launch link-studio/start-link-studio.bat, then click Recheck engine.";
+}
+
 export function LinkStudioTool() {
   const [urlInput, setUrlInput] = useState("");
+  const [engineUrl, setEngineUrl] = useState<string>(DEFAULT_ENGINE_URL);
+  const [engineInput, setEngineInput] = useState<string>(DEFAULT_ENGINE_URL);
+  const [showEngineConfig, setShowEngineConfig] = useState(false);
   const [engineReady, setEngineReady] = useState<boolean | null>(null);
   const [hasFfmpeg, setHasFfmpeg] = useState(false);
   const [inspecting, setInspecting] = useState(false);
@@ -60,11 +109,42 @@ export function LinkStudioTool() {
   const [job, setJob] = useState<JobSnapshot | null>(null);
   const [selectedLabel, setSelectedLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const pollRef = useRef<number | null>(null);
 
-  async function checkHealth() {
+  const [cookieMode, setCookieMode] = useState<CookieMode>("none");
+  const [cookieBrowser, setCookieBrowser] = useState("chrome");
+  const [cookieProfile, setCookieProfile] = useState("");
+  const [cookieFileText, setCookieFileText] = useState("");
+  const [showCookies, setShowCookies] = useState(false);
+
+  const pollRef = useRef<number | null>(null);
+  const autoSavedJobRef = useRef<string | null>(null);
+
+  function triggerBrowserSave(targetUrl: string, filename: string | null) {
+    const a = document.createElement("a");
+    a.href = targetUrl;
+    if (filename) a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function cookiePayload(): Record<string, unknown> {
+    if (cookieMode === "browser") {
+      return {
+        cookieMode,
+        cookieBrowser,
+        cookieProfile: cookieProfile.trim() || undefined,
+      };
+    }
+    if (cookieMode === "file") {
+      return { cookieMode, cookieFileText };
+    }
+    return { cookieMode: "none" };
+  }
+
+  async function checkHealth(targetBase = engineUrl) {
     try {
-      const res = await fetch(`${ENGINE_URL}/api/health`, { cache: "no-store" });
+      const res = await fetch(`${targetBase}/api/health`, { cache: "no-store", mode: "cors" });
       if (!res.ok) throw new Error("offline");
       const data = (await res.json()) as { ok?: boolean; ffmpegAvailable?: boolean };
       setEngineReady(Boolean(data.ok));
@@ -77,15 +157,20 @@ export function LinkStudioTool() {
 
   useEffect(() => {
     let active = true;
-    fetch(`${ENGINE_URL}/api/health`, { cache: "no-store" })
+    const initial = getStoredEngineUrl();
+    fetch(`${initial}/api/health`, { cache: "no-store", mode: "cors" })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("offline"))))
       .then((data: { ok?: boolean; ffmpegAvailable?: boolean }) => {
         if (!active) return;
+        setEngineUrl(initial);
+        setEngineInput(initial);
         setEngineReady(Boolean(data.ok));
         setHasFfmpeg(Boolean(data.ffmpegAvailable));
       })
       .catch(() => {
         if (!active) return;
+        setEngineUrl(initial);
+        setEngineInput(initial);
         setEngineReady(false);
         setHasFfmpeg(false);
       });
@@ -94,6 +179,23 @@ export function LinkStudioTool() {
       if (pollRef.current) window.clearInterval(pollRef.current);
     };
   }, []);
+
+  function applyEngineEndpoint(nextRaw: string) {
+    const clean = nextRaw.trim().replace(/\/+$/, "");
+    if (!/^https?:\/\//i.test(clean)) {
+      setError("Engine URL must start with http:// or https://");
+      return;
+    }
+    setError(null);
+    setEngineUrl(clean);
+    setEngineInput(clean);
+    try {
+      window.localStorage.setItem(ENGINE_STORAGE_KEY, clean);
+    } catch {
+      // ignore storage errors
+    }
+    void checkHealth(clean);
+  }
 
   async function handleInspect(e: React.FormEvent) {
     e.preventDefault();
@@ -104,20 +206,21 @@ export function LinkStudioTool() {
     setJob(null);
 
     try {
-      const res = await fetch(`${ENGINE_URL}/api/inspect`, {
+      const res = await fetch(`${engineUrl}/api/inspect`, {
         method: "POST",
+        mode: "cors",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: trimmed }),
+        body: JSON.stringify({ url: trimmed, ...cookiePayload() }),
       });
       const data = (await res.json()) as InspectResult & { error?: string };
       if (!res.ok) throw new Error(data.error || "Could not inspect source link.");
       setInspected(data);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Local Link Studio engine is offline. Start link-studio/start-link-studio.bat.",
-      );
+      if (err instanceof TypeError) {
+        setError(fetchFailureHint());
+      } else {
+        setError(err instanceof Error ? err.message : "Could not inspect source link.");
+      }
     } finally {
       setInspecting(false);
     }
@@ -130,10 +233,11 @@ export function LinkStudioTool() {
     if (pollRef.current) window.clearInterval(pollRef.current);
 
     try {
-      const res = await fetch(`${ENGINE_URL}/api/download`, {
+      const res = await fetch(`${engineUrl}/api/download`, {
         method: "POST",
+        mode: "cors",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: inspected.url, qualityId: tier.id }),
+        body: JSON.stringify({ url: inspected.url, qualityId: tier.id, ...cookiePayload() }),
       });
       const data = (await res.json()) as JobSnapshot & { error?: string };
       if (!res.ok) throw new Error(data.error || "Failed to start download.");
@@ -141,15 +245,21 @@ export function LinkStudioTool() {
 
       pollRef.current = window.setInterval(async () => {
         try {
-          const pollRes = await fetch(`${ENGINE_URL}/api/status/${data.jobId}`, {
+          const pollRes = await fetch(`${engineUrl}/api/status/${data.jobId}`, {
             cache: "no-store",
+            mode: "cors",
           });
           const snap = (await pollRes.json()) as JobSnapshot;
           setJob(snap);
           if (snap.status === "done" || snap.status === "error") {
             if (pollRef.current) window.clearInterval(pollRef.current);
             pollRef.current = null;
-            if (snap.status === "error") setError(snap.error || "Download failed.");
+            if (snap.status === "error") {
+              setError(snap.error || "Download failed.");
+            } else if (autoSavedJobRef.current !== snap.jobId) {
+              autoSavedJobRef.current = snap.jobId;
+              triggerBrowserSave(`${engineUrl}/api/file/${snap.jobId}`, snap.filename);
+            }
           }
         } catch {
           if (pollRef.current) window.clearInterval(pollRef.current);
@@ -157,7 +267,11 @@ export function LinkStudioTool() {
         }
       }, 600);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start download.");
+      if (err instanceof TypeError) {
+        setError(fetchFailureHint());
+      } else {
+        setError(err instanceof Error ? err.message : "Could not start download.");
+      }
     }
   }
 
@@ -174,21 +288,97 @@ export function LinkStudioTool() {
               ? "Checking local yt-dlp engine..."
               : engineReady
                 ? hasFfmpeg
-                  ? "Local engine ready (yt-dlp + ffmpeg on 127.0.0.1:4820)"
-                  : "Local engine ready (yt-dlp without ffmpeg)"
-                : "Local engine offline — launch link-studio/start-link-studio.bat"}
+                  ? `Engine ready (yt-dlp + ffmpeg at ${engineUrl})`
+                  : `Engine ready (yt-dlp without ffmpeg at ${engineUrl})`
+                : `Engine offline at ${engineUrl}`}
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void checkHealth()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--fg-primary)]"
-        >
-          <RefreshCw size={13} aria-hidden="true" />
-          <span>Recheck engine</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowEngineConfig((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+          >
+            <span>Engine URL</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void checkHealth()}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--fg-primary)]"
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>Recheck engine</span>
+          </button>
+        </div>
       </div>
+
+      {showEngineConfig && (
+        <div className="rounded-3xl bg-[var(--bg-soft)] p-5 space-y-3 text-xs text-[var(--fg-muted)]">
+          <p className="font-semibold text-[var(--fg-primary)]">
+            Engine endpoint (loopback 127.0.0.1:4820 or your custom HTTPS tunnel)
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="url"
+              value={engineInput}
+              onChange={(e) => setEngineInput(e.target.value)}
+              placeholder="http://127.0.0.1:4820"
+              aria-label="Link Studio Engine URL"
+              className="min-h-[40px] flex-1 min-w-[220px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 font-mono-tech text-xs text-[var(--fg-primary)]"
+            />
+            <button
+              type="button"
+              onClick={() => applyEngineEndpoint(engineInput)}
+              className="btn-forest min-h-[40px] rounded-full px-4 text-xs font-semibold"
+            >
+              Connect
+            </button>
+            <button
+              type="button"
+              onClick={() => applyEngineEndpoint(DEFAULT_ENGINE_URL)}
+              className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--fg-primary)]"
+            >
+              Reset
+            </button>
+          </div>
+          <p>
+            Running on HTTPS in Firefox or Safari where local HTTP loopback is blocked?{" "}
+            <a
+              href="http://127.0.0.1:4820/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-[var(--accent-azure)] underline"
+            >
+              Open local Link Studio directly (127.0.0.1:4820)
+            </a>
+            .
+          </p>
+        </div>
+      )}
+
+      {engineReady === false && (
+        <div className="rounded-3xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-soft)] p-5 text-sm text-[var(--fg-muted)]">
+          <p className="font-display text-base font-bold text-[var(--fg-primary)]">
+            Downloads run on your computer, not on the website server
+          </p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>
+              From the SPURFRAME project folder, double-click{" "}
+              <code className="font-mono-tech rounded bg-[var(--bg-surface)] px-1.5 py-0.5 text-[var(--fg-primary)]">
+                link-studio/start-link-studio.bat
+              </code>{" "}
+              (Windows) or run <code className="font-mono-tech">python link-studio/server.py</code>.
+            </li>
+            <li>The engine binds to 127.0.0.1:4820 on this machine only; nothing is uploaded anywhere.</li>
+            <li>Return here and click &ldquo;Recheck engine&rdquo;.</li>
+          </ol>
+          <p className="mt-2 text-xs">
+            Visiting from a phone or another computer? Start the engine on that device, or run the site
+            locally with <code className="font-mono-tech">npm run dev</code>.
+          </p>
+        </div>
+      )}
 
       {/* URL Stage */}
       <div className="rounded-3xl bg-[var(--bg-forest)] p-6 text-[var(--fg-on-forest)] sm:p-8">
@@ -230,6 +420,110 @@ export function LinkStudioTool() {
         </div>
       </div>
 
+      {/* Cookie options for age-gated / login-walled sources */}
+      <div className="rounded-3xl bg-[var(--bg-soft)] p-5">
+        <button
+          type="button"
+          onClick={() => setShowCookies((v) => !v)}
+          aria-expanded={showCookies}
+          className="flex w-full items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2 text-sm font-semibold text-[var(--fg-primary)]">
+            <UserRound size={15} aria-hidden="true" />
+            <span>Login &amp; cookies (for age-gated or members-only videos)</span>
+          </span>
+          <span className="font-mono-tech text-xs text-[var(--fg-muted)]">{showCookies ? "Hide −" : "Show +"}</span>
+        </button>
+
+        {showCookies && (
+          <div className="mt-4 space-y-4">
+            <p className="text-xs text-[var(--fg-muted)]">
+              Cookies stay on this machine — the engine reads them locally and never uploads them.
+              For YouTube CAPTCHA or private videos, pick your browser, or export a cookies.txt with
+              an extension like &ldquo;Get cookies.txt LOCALLY&rdquo; and paste it below.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: "none", label: "No cookies", icon: null },
+                  { id: "browser", label: "From my browser", icon: <UserRound size={13} /> },
+                  { id: "file", label: "Paste cookies.txt", icon: <FileText size={13} /> },
+                ] as Array<{ id: CookieMode; label: string; icon: React.ReactNode }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setCookieMode(opt.id)}
+                  aria-pressed={cookieMode === opt.id}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-transform ${
+                    cookieMode === opt.id
+                      ? "btn-forest"
+                      : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+                  }`}
+                >
+                  {opt.icon}
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {cookieMode === "browser" && (
+              <div className="space-y-3">
+                <label className="block text-xs font-semibold text-[var(--fg-primary)]" htmlFor="cookie-browser">
+                  Browser profile source
+                </label>
+                <select
+                  id="cookie-browser"
+                  value={cookieBrowser}
+                  onChange={(e) => setCookieBrowser(e.target.value)}
+                  className="min-h-[44px] w-full max-w-xs rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--fg-primary)]"
+                >
+                  {COOKIE_BROWSERS.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.label}
+                    </option>
+                  ))}
+                </select>
+                <label className="block text-xs font-semibold text-[var(--fg-primary)]" htmlFor="cookie-profile">
+                  Optional profile / keyring (e.g. &ldquo;Profile 1&rdquo;)
+                </label>
+                <input
+                  id="cookie-profile"
+                  type="text"
+                  value={cookieProfile}
+                  onChange={(e) => setCookieProfile(e.target.value)}
+                  placeholder="Leave empty for the default profile"
+                  className="min-h-[44px] w-full max-w-xs rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--fg-primary)]"
+                />
+                <p className="text-xs text-[var(--fg-muted)]">
+                  Chrome/Edge must be fully closed while extracting cookies on Windows.
+                </p>
+              </div>
+            )}
+
+            {cookieMode === "file" && (
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[var(--fg-primary)]" htmlFor="cookie-file-text">
+                  Netscape cookies.txt content
+                </label>
+                <textarea
+                  id="cookie-file-text"
+                  value={cookieFileText}
+                  onChange={(e) => setCookieFileText(e.target.value)}
+                  rows={6}
+                  placeholder={"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tKEY\tvalue"}
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 font-mono-tech text-xs text-[var(--fg-primary)]"
+                />
+                <p className="text-xs text-[var(--fg-muted)]">
+                  Treat cookies like passwords — never paste them into sites you don&rsquo;t trust.
+                  They are saved only inside this engine&rsquo;s local folder.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {error && (
         <p className="rounded-2xl bg-[var(--accent-crimson-solid)] px-4 py-3 text-sm font-medium text-[var(--accent-crimson-ink)]">
           {error}
@@ -252,6 +546,12 @@ export function LinkStudioTool() {
               {inspected.platform}
             </span>
           </div>
+
+          {inspected.cookieNote && (
+            <p className="font-mono-tech rounded-2xl bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--fg-primary)]">
+              {inspected.cookieNote}
+            </p>
+          )}
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {inspected.tiers.map((tier) => (
@@ -301,7 +601,8 @@ export function LinkStudioTool() {
           </div>
           {job.status === "done" && (
             <a
-              href={`${ENGINE_URL}/api/file/${job.jobId}`}
+              href={`${engineUrl}/api/file/${job.jobId}`}
+              download={job.filename ?? undefined}
               className="btn-forest mt-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold"
             >
               <Download size={14} aria-hidden="true" />

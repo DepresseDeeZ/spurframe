@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
 import { getCategoryById, getRelatedTools } from "@/lib/tools/registry";
 import type { ToolDefinition } from "@/lib/tools/types";
+import { ToolLink } from "@/components/tools/ToolLink";
 import {
   getFavoriteToolSlugs,
   recordRecentTool,
@@ -87,7 +88,7 @@ export function ToolShell({ tool, children }: ToolShellProps) {
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {related.map((item) => (
-              <Link
+              <ToolLink
                 key={item.slug}
                 href={`/tools/${item.slug}`}
                 className="studio-card-flat group flex flex-col justify-between p-5 transition-colors hover:bg-[var(--bg-forest)] hover:text-[var(--fg-on-forest)]"
@@ -97,7 +98,7 @@ export function ToolShell({ tool, children }: ToolShellProps) {
                   <span>Open</span>
                   <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
                 </span>
-              </Link>
+              </ToolLink>
             ))}
           </div>
         </section>

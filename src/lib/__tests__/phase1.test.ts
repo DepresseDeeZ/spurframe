@@ -28,18 +28,19 @@ import {
 } from "@/lib/storage";
 
 describe("SPURFRAME Phase 1 registry and search", () => {
-  it("contains 12 categories and 16 functional tools with zero empty categories", () => {
+  it("contains 12 categories and all functional tools with zero empty categories", () => {
     expect(CATEGORIES).toHaveLength(12);
-    expect(TOOLS).toHaveLength(16);
+    expect(TOOLS.length).toBeGreaterThanOrEqual(46);
     const slugs = new Set(TOOLS.map((t) => t.slug));
-    expect(slugs.size).toBe(16);
+    expect(slugs.size).toBe(TOOLS.length);
 
     const counts = getCategoryCounts();
     for (const cat of CATEGORIES) {
       expect(counts[cat.id]).toBeGreaterThanOrEqual(1);
     }
     const totalCount = Object.values(counts).reduce((sum, n) => sum + n, 0);
-    expect(totalCount).toBe(TOOLS.length);
+    // +2 because business category has additionalToolSlugs (vcard-qr, barcode-generator, signature-extractor)
+    expect(totalCount).toBe(TOOLS.length + 2);
   });
 
   it("matches dropped files to compatible tools", () => {

@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import Link from "next/link";
+import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ToolLink } from "@/components/tools/ToolLink";
 import { TOOLS } from "@/lib/tools/registry";
 import { RadialPill } from "./RadialPill";
 
@@ -63,6 +63,9 @@ const DECK_TOOLS = FEATURED_SLUGS.map((slug) => TOOLS.find((t) => t.slug === slu
 
 export function MorphDeckSlider() {
   const sectionRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const domeRef = useRef<HTMLDivElement>(null);
+  const cardsColRef = useRef<HTMLDivElement>(null);
   const morphShapeRef = useRef<SVGPathElement>(null);
   const [sliderValue, setSliderValue] = useState(0);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -110,7 +113,7 @@ export function MorphDeckSlider() {
     { dependencies: [activeIdx], scope: sectionRef },
   );
 
-  // Scroll-triggered entrance for the right tilted deck cards
+  // Scroll-triggered entrance + desktop scrubbed card/slider sync
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -131,9 +134,88 @@ export function MorphDeckSlider() {
           },
         });
       });
+
+      mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+        const gridEl = gridRef.current;
+        const domeEl = domeRef.current;
+        const cardsCol = cardsColRef.current;
+        if (!cardsCol) return;
+
+        if (gridEl && domeEl) {
+          ScrollTrigger.create({
+            trigger: gridEl,
+            start: "top 96px",
+            end: () => `+=${Math.max(0, gridEl.offsetHeight - domeEl.offsetHeight)}`,
+            pin: domeEl,
+            pinSpacing: false,
+            invalidateOnRefresh: true,
+          });
+        }
+
+        ScrollTrigger.create({
+          trigger: cardsCol,
+          start: "top 68%",
+          end: "bottom 42%",
+          scrub: true,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            const pct = Math.round(self.progress * 100);
+            const nextIdx = Math.min(
+              DECK_TOOLS.length - 1,
+              Math.max(0, Math.round(self.progress * (DECK_TOOLS.length - 1))),
+            );
+            setSliderValue(pct);
+            setActiveIdx((prev) => (prev === nextIdx ? prev : nextIdx));
+          },
+        });
+
+        const refreshId = window.setTimeout(() => ScrollTrigger.refresh(true), 180);
+        return () => window.clearTimeout(refreshId);
+      });
     },
     { scope: sectionRef },
   );
+
+  // Sync active card & slider cleanly even on programmatic scroll or ticker inside ScrollSmoother
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    let rafId = 0;
+    let lastTop = Number.NaN;
+
+    const syncFromViewport = () => {
+      rafId = 0;
+      if (!mq.matches || !cardsColRef.current) return;
+      const rect = cardsColRef.current.getBoundingClientRect();
+      if (!Number.isNaN(lastTop) && Math.abs(rect.top - lastTop) < 2) return;
+      lastTop = rect.top;
+      const vh = window.innerHeight || 800;
+      const startY = vh * 0.68;
+      const endY = vh * 0.42;
+      const travel = Math.max(1, rect.height + (startY - endY));
+      const elapsed = startY - rect.top;
+      if (elapsed < 0 || elapsed > travel) return;
+      const p = Math.min(1, Math.max(0, elapsed / travel));
+      const pct = Math.round(p * 100);
+      const nextIdx = Math.min(
+        DECK_TOOLS.length - 1,
+        Math.max(0, Math.round(p * (DECK_TOOLS.length - 1))),
+      );
+      setSliderValue((prev) => (prev === pct ? prev : pct));
+      setActiveIdx((prev) => (prev === nextIdx ? prev : nextIdx));
+    };
+
+    const scheduleSync = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(syncFromViewport);
+    };
+
+    window.addEventListener("scroll", scheduleSync, { passive: true });
+    gsap.ticker.add(scheduleSync);
+    return () => {
+      window.removeEventListener("scroll", scheduleSync);
+      gsap.ticker.remove(scheduleSync);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   return (
     <section
@@ -161,9 +243,12 @@ export function MorphDeckSlider() {
         </RadialPill>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12">
-        {/* Sticky Left Espresso Morph Dome (Pepite signature sticky showcase) */}
-        <div className="rounded-[2.4rem] bg-[var(--bg-espresso)] p-6 text-[var(--fg-on-espresso)] sm:p-8 lg:sticky lg:top-24">
+      <div ref={gridRef} className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12">
+        {/* Sticky / Pinned Left Espresso Morph Dome (Pepite signature showcase) */}
+        <div
+          ref={domeRef}
+          className="rounded-[2.4rem] bg-[var(--bg-espresso)] p-6 text-[var(--fg-on-espresso)] sm:p-8"
+        >
           <div className="flex items-center justify-between gap-4">
             <span className="font-mono-tech text-xs font-semibold text-[var(--accent-lime)]">
               Instrument 0{activeIdx + 1} / 0{DECK_TOOLS.length}
@@ -242,7 +327,7 @@ export function MorphDeckSlider() {
         </div>
 
         {/* Right Column: Pepite-style Staggered Tilted Color Cards */}
-        <div className="space-y-5">
+        <div ref={cardsColRef} className="space-y-5">
           {DECK_TOOLS.map((tool, i) => {
             const swatch = SWATCH_CLASSES[i % SWATCH_CLASSES.length];
             const tilt = TILTS[i % TILTS.length];
@@ -251,6 +336,7 @@ export function MorphDeckSlider() {
             return (
               <div
                 key={tool.slug}
+                onMouseEnter={() => selectStage(i)}
                 style={{ transform: `rotate(${isActive ? 0 : tilt}deg)` }}
                 className={`pepite-deck-card rounded-[2.2rem] p-6 transition-transform duration-300 hover:rotate-0 hover:scale-[1.015] sm:p-7 ${swatch} ${
                   isActive ? "ring-4 ring-[var(--accent-lime)]" : ""
@@ -270,13 +356,13 @@ export function MorphDeckSlider() {
                     </p>
                   </button>
 
-                  <Link
+                  <ToolLink
                     href={`/tools/${tool.slug}`}
                     className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--bg-forest)] px-4 py-2 text-xs font-semibold text-[var(--fg-on-forest)] transition-transform hover:scale-105"
                   >
                     <span>Open</span>
                     <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
+                  </ToolLink>
                 </div>
               </div>
             );

@@ -3,6 +3,7 @@
 import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight, Clock, Trash2 } from "lucide-react";
+import { ToolLink } from "@/components/tools/ToolLink";
 import { getToolBySlug } from "@/lib/tools/registry";
 import { getRecentToolSlugs, subscribeStorageChange } from "@/lib/storage";
 import type { ToolDefinition } from "@/lib/tools/types";
@@ -64,7 +65,7 @@ export default function RecentPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {tools.map((tool) => (
-            <Link
+            <ToolLink
               key={tool.slug}
               href={`/tools/${tool.slug}`}
               className="studio-card-flat group flex items-center justify-between p-6 transition-colors hover:bg-[var(--bg-forest)] hover:text-[var(--fg-on-forest)]"
@@ -77,7 +78,7 @@ export default function RecentPage() {
                 size={16}
                 className="shrink-0 transition-transform group-hover:translate-x-1"
               />
-            </Link>
+            </ToolLink>
           ))}
         </div>
       )}
