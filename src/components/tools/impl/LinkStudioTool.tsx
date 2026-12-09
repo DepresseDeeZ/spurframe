@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 
 interface MediaFormat {
   id: string;
@@ -20,11 +20,25 @@ interface DetectResponse {
   formats: MediaFormat[];
 }
 
+function detectSourceFromUrl(rawUrl: string): string | null {
+  const lower = rawUrl.trim().toLowerCase();
+  if (!lower) return null;
+  if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "YouTube";
+  if (lower.includes("instagram.com")) return "Instagram";
+  if (lower.includes("tiktok.com")) return "TikTok";
+  if (lower.includes("x.com") || lower.includes("twitter.com")) return "X (Twitter)";
+  if (lower.includes("facebook.com") || lower.includes("fb.watch")) return "Facebook";
+  if (lower.includes("reddit.com")) return "Reddit";
+  if (lower.includes("vimeo.com")) return "Vimeo";
+  return "Web Video";
+}
+
 export function LinkStudioTool() {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DetectResponse | null>(null);
+  const detectedSource = useMemo(() => detectSourceFromUrl(url), [url]);
 
   async function handleDetect(e: React.FormEvent) {
     e.preventDefault();
@@ -80,9 +94,18 @@ export function LinkStudioTool() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-on-forest-muted)]">
-            <span>
-              Supported: YouTube, TikTok, Instagram, X, Facebook, Reddit, Vimeo
-            </span>
+            <div className="flex items-center gap-2">
+              <span>Source:</span>
+              {detectedSource ? (
+                <span className="rounded-full bg-[var(--accent-lime)] px-3 py-0.5 font-semibold text-[var(--accent-lime-ink)]">
+                  {detectedSource}
+                </span>
+              ) : (
+                <span className="rounded-full bg-[var(--accent-coral)] px-3 py-0.5 font-medium text-[var(--accent-coral-ink)]">
+                  Paste any video URL
+                </span>
+              )}
+            </div>
             <span className="font-mono-tech">480p, 720p, 1080p, 1440p, 4K, MP3</span>
           </div>
         </form>
@@ -111,7 +134,7 @@ export function LinkStudioTool() {
             )}
             <div className="flex-1 space-y-1.5">
               <span className="inline-block rounded-full bg-[var(--accent-lime)] px-2.5 py-0.5 text-xs font-bold text-[var(--accent-lime-ink)]">
-                {result.source}
+                {detectedSource || result.source}
               </span>
               <h3 className="line-clamp-2 text-base font-semibold text-[var(--fg-primary)]">
                 {result.title}
@@ -126,7 +149,7 @@ export function LinkStudioTool() {
             <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
               Select Quality to Download
             </h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+            <div className="flex flex-wrap gap-2.5">
               {result.formats.map((format) => (
                 <a
                   key={format.id}

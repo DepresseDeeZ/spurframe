@@ -12,6 +12,16 @@ interface MediaFormat {
   size?: string;
 }
 
+function normalizeQualityBucket(rawQuality: string): string | null {
+  const quality = rawQuality.toLowerCase();
+  if (quality.includes("2160") || quality.includes("4k")) return "4K";
+  if (quality.includes("1440")) return "1440p";
+  if (quality.includes("1080")) return "1080p";
+  if (quality.includes("720")) return "720p";
+  if (quality.includes("480")) return "480p";
+  return null;
+}
+
 function detectSource(url: string): string {
   const lower = url.toLowerCase();
   if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "YouTube";
@@ -89,27 +99,106 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const formats: MediaFormat[] = data.medias
-      .filter((media) => typeof media.url === "string" && media.url.length > 0)
-      .map((media, index) => {
-        const quality = String(media.quality || media.resolution || "Standard");
+    const validMedias = data.medias.filter(
+      (media) => typeof media.url === "string" && media.url.length > 0,
+    );
+    const videoByQuality = new Map<string, MediaFormat>();
+
+    for (const media of validMedias) {
+      const rawQuality = String(media.quality || media.resolution || "");
+      const ext = String(media.extension || media.ext || "mp4").toLowerCase();
+      const isAudio =
+        media.type === "audio" ||
+        ext === "mp3" ||
+        ext === "m4a" ||
+        ext === "opus" ||
+        rawQuality.toLowerCase().includes("audio");
+      if (isAudio) continue;
+
+      const bucket = normalizeQualityBucket(rawQuality);
+      if (!bucket) continue;
+
+      const existing = videoByQuality.get(bucket);
+      if (!existing || (existing.ext !== "MP4" && ext === "mp4")) {
+        videoByQuality.set(bucket, {
+          id: `vid-${bucket}`,
+          label: bucket,
+          quality: bucket,
+          ext: ext.toUpperCase(),
+          type: "video",
+          url: String(media.url),
+          size: media.formattedSize ? String(media.formattedSize) : undefined,
+        });
+      }
+    }
+
+    if (videoByQuality.size === 0) {
+      for (const media of validMedias) {
         const ext = String(media.extension || media.ext || "mp4").toLowerCase();
+        const rawQuality = String(media.quality || "HD");
         const isAudio =
           media.type === "audio" ||
           ext === "mp3" ||
           ext === "m4a" ||
-          quality.toLowerCase().includes("audio");
+          ext === "opus" ||
+          rawQuality.toLowerCase().includes("audio");
+        if (isAudio) continue;
 
-        return {
-          id: `fmt-${index}`,
-          label: isAudio ? `Audio (${ext.toUpperCase()})` : `${quality} (${ext.toUpperCase()})`,
-          quality,
-          ext,
-          type: isAudio ? "audio" : "video",
+        const key = rawQuality.toUpperCase();
+        if (!videoByQuality.has(key) && videoByQuality.size < 3) {
+          videoByQuality.set(key, {
+            id: `vid-fallback-${key}`,
+            label: rawQuality,
+            quality: rawQuality,
+            ext: ext.toUpperCase(),
+            type: "video",
+            url: String(media.url),
+            size: media.formattedSize ? String(media.formattedSize) : undefined,
+          });
+        }
+      }
+    }
+
+    const order = ["4K", "1440p", "1080p", "720p", "480p"];
+    const sortedVideos = Array.from(videoByQuality.values()).sort((a, b) => {
+      const aIndex = order.indexOf(a.quality);
+      const bIndex = order.indexOf(b.quality);
+      if (aIndex === -1 && bIndex === -1) return 0;
+      if (aIndex === -1) return 1;
+      if (bIndex === -1) return -1;
+      return aIndex - bIndex;
+    });
+
+    let bestAudio: MediaFormat | null = null;
+    for (const media of validMedias) {
+      const rawQuality = String(media.quality || "");
+      const ext = String(media.extension || media.ext || "mp3").toLowerCase();
+      const isAudio =
+        media.type === "audio" ||
+        ext === "mp3" ||
+        ext === "m4a" ||
+        ext === "opus" ||
+        rawQuality.toLowerCase().includes("audio");
+      if (!isAudio) continue;
+
+      if (
+        !bestAudio ||
+        (bestAudio.ext !== "MP3" && ext === "mp3") ||
+        (bestAudio.ext === "OPUS" && ext === "m4a")
+      ) {
+        bestAudio = {
+          id: "audio-best",
+          label: "Audio",
+          quality: "Audio",
+          ext: ext.toUpperCase(),
+          type: "audio",
           url: String(media.url),
           size: media.formattedSize ? String(media.formattedSize) : undefined,
         };
-      });
+      }
+    }
+
+    const formats = bestAudio ? [...sortedVideos, bestAudio] : sortedVideos;
 
     return NextResponse.json({
       title: data.title || "Video Download",
